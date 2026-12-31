@@ -37,7 +37,7 @@ The code works. The ROM works. You don't have to chase dead XDA links anymore. A
 | **1. OS & TouchWiz ROM** | [`docs/OS_TOUCHWIZ_ROM.md`](docs/OS_TOUCHWIZ_ROM.md) | Real Stock TouchWiz 5.1.1 ports (`RippleInk`, `SystemUI`, `TouchWizHome_K`, `SecCalculator2_L`), fresh FOSS apps, and `NJH47F.P601XXUFZL1` polish |
 | **2. Kernel & Hardware** | [`docs/KERNEL_AND_HARDWARE.md`](docs/KERNEL_AND_HARDWARE.md) | `3.4.113-ShEV-Modern`, cool `2.0 GHz` undervolt, Mali `533 MHz`, `1.5 GB` ZRAM, cool chips we found on the board (`iCE40`, `SiI8240`), and our open-source Sensor HAL |
 | **3. TWRP `3.7.0_9-0`** | [`docs/TWRP_3.7_BUILD_GUIDE.md`](docs/TWRP_3.7_BUILD_GUIDE.md) | Squeezing `twrp-9.0` under 8 MB on Linux 3.4, root ADB + Windows MTP, `lt033g` fix, and hands-free OpenRecoveryScript flashing |
-| **4. Extras & Terminal** | [`docs/EXTRAS_TERMINAL_AND_TOOLS.md`](docs/EXTRAS_TERMINAL_AND_TOOLS.md) | Native Linux terminal (`Entware` + `opkg` at `/opt`), `p601-info`, 0-API `P601Updater`, and system-wide `hosts` adblock |
+| **4. Extras & Terminal** | [`docs/EXTRAS_TERMINAL_AND_TOOLS.md`](docs/EXTRAS_TERMINAL_AND_TOOLS.md) | Native Linux terminal (`Entware` + `opkg` at `/opt`), `p601-info`, built-in `P601Updater` (OTA via GitHub Releases), and system-wide `hosts` adblock |
 | **5. Deep-Dive Walkthrough** | [`docs/STOCK_TOUCHWIZ_PORTING_WALKTHROUGH.md`](docs/STOCK_TOUCHWIZ_PORTING_WALKTHROUGH.md) | Full step-by-step recipe (OAT deodexing, QMG/9-patch decoding, smali shims, and every facepalm we survived along the way) |
 
 ---
@@ -62,8 +62,8 @@ The code works. The ROM works. You don't have to chase dead XDA links anymore. A
 - `device/` — `device_samsung_lt033g`, clean-room `device/sensors/`, open `device/camera/`, and tuned `mixer_paths_0.xml`.
 - `vendor/` — Minimal remaining Exynos 5420 blobs & firmwares (`sensors.universal5420.so` & `libak8963c.so` retired).
 - `twrp/` — `lt033g` device tree for **TWRP `3.7.0_9-0`** (`twrp-9.0`, `7.93 MB`, root ADB + MTP).
-- `packages/P601Updater/` — Tiny 0-API updater, TWRP auto-flasher, and 1-tap pre-filled GitHub bug reporter.
-- `ota/` — Static `latest.json` manifest (no server, no API key, no drama).
+- `packages/P601Updater/` — Built-in System Update app (Settings integration, GitHub Releases OTA, TWRP handoff, and pre-filled GitHub issue links).
+- `ota/` — Static `latest.json` update manifest hosted directly in the repo.
 - `patches/` — TouchWiz 5.1.1 SystemUI bridge sources and scripts.
 - `docs/` — Separate readable pages for OS, Kernel, TWRP, Extras, and the full porting walkthrough.
 - `tools/` — `build_kernel.sh`, `repack_boot.py` (`SEANDROIDENFORCE`), and boot tuning scripts.
@@ -72,7 +72,7 @@ The code works. The ROM works. You don't have to chase dead XDA links anymore. A
 ---
 
 ## Building It Yourself
-- **Full ROM (GitHub Actions, 0 GB local SSD wear):** Run `Build LineageOS 14.1 ROM (SM-P601 / lt033g)` via `workflow_dispatch`.
+- **Full ROM (GitHub Actions):** Run `Build LineageOS 14.1 ROM (SM-P601 / lt033g)` via `workflow_dispatch`.
 - **TWRP `3.7.0_9-0` (GitHub Actions):** Run `Build TWRP 3.7.0_9-0 (SM-P601 / lt033g)` via `workflow_dispatch` (gives you `.img`, Odin `.img.tar`, and `SHA256SUMS.txt`).
 - **Kernel Only (Local / WSL2):**
   ```bash

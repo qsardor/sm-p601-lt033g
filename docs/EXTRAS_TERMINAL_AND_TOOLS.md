@@ -1,4 +1,4 @@
-# Extras — Native Linux Terminal, 0-API Updater & Adblock
+# Extras — Native Linux Terminal, System Updater & Adblock
 
 [← Back to README](../README.md) · [OS & TouchWiz ROM](OS_TOUCHWIZ_ROM.md) · [Kernel & Hardware](KERNEL_AND_HARDWARE.md) · [TWRP 3.7.0_9-0](TWRP_3.7_BUILD_GUIDE.md)
 
@@ -24,7 +24,7 @@ Out of the box, Android's built-in terminal can barely do anything. Rather than 
 
 ---
 
-## 2. 0-API `P601Updater` & Hands-Free TWRP OTA (`packages/P601Updater/`)
+## 2. Built-in `P601Updater` & Recovery OTA (`packages/P601Updater/`)
 `P601Updater` (`/system/priv-app/P601Updater/P601Updater.apk`) is a lightweight pure-Java API 25 app — **no server, no API key, no rate limits**:
 - **Static JSON Check:** Reads `https://raw.githubusercontent.com/qsardor/sm-p601-lt033g/main/ota/latest.json` directly.
 - **Hands-Free Self-Flash:** Downloads the release ZIP, verifies its SHA-256 hash, writes `/cache/recovery/openrecoveryscript`, and reboots into TWRP `3.7.0_9-0` — which flashes the ZIP, wipes cache, and boots right back into Android while you grab coffee.

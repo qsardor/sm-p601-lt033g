@@ -7,7 +7,7 @@ Hey there! These are all my 2 AM field notes from grafting real Stock TouchWiz 5
 **Device:** Samsung Galaxy Note 10.1 2014 Edition 3G (`SM-P601` / `lt033g`, Exynos 5420 Octa, 32 GB)  
 **Base ROM:** LineageOS 14.1 (Android 7.1.2), Run `#52576468286` (`192e6e0c`)  
 **Stock Source:** Official `P601XXUDQA1` (Android 5.1.1) `system.img`  
-**1-Flash TWRP Backup Pack:** `out/TouchWiz511_StockPort_Pack.zip` (`290 MB`, SHA-256 `2712b0c43c0b178d92a175807463431fafe2535d1b14c1e09f2439c51383cee9`)
+**Unified ROM Build:** Single TouchWiz-first ROM (`NJH47F.P601XXUFZL1`) with LineageOS's Trebuchet launcher kept installed as an optional fallback.
 
 ---
 
@@ -57,10 +57,10 @@ Hey there! These are all my 2 AM field notes from grafting real Stock TouchWiz 5
   2. Enabled **`CONFIG_SECURITY_SELINUX_BOOTPARAM=y`** and baked **`androidboot.selinux=permissive`** straight into **`CONFIG_CMDLINE`** (`CONFIG_CMDLINE_EXTEND=y`). Samsung's Exynos 5420 bootloader politely ignores `androidboot.selinux=permissive` in the bootimg header; compiling it into `CONFIG_CMDLINE` keeps Android 9's `sepolicy` from blocking `init`'s `android_usb` and `f_acm/instances 0` writes at boot.
   3. Kept TWRP's default `init.recovery.usb.rc` (skip setting `TW_EXCLUDE_DEFAULT_USB_INIT := true`), and nudged `init.recovery.universal5420.rc` up to `1.5 GHz` (`boost 1`, `go_hispeed_load 50`) so the framebuffer feels nice and zippy on the `2560×1600` panel.
 
-### G. Post-Port Live Hardware Fixes & 0-API Updater (`NJH47F.P601XXUFZL1`)
+### G. Post-Port Live Hardware Fixes & System Updater (`NJH47F.P601XXUFZL1`)
 - **TouchWizHome_K Folder Icon (`HomeView$4.onClick`) Fix:** Stock `TouchWizHome_K` hardcoded `com.sec.android.app.myfiles/com.sec.android.app.myfiles.MainActivity` on the bottom-left home folder shortcut, throwing `IllegalArgumentException: Unknown component` whenever you tapped it. Rerouted `HomeView$4.smali` and `HomeView.smali` to **Material Files** (`me.zhanghai.android.files/.filelist.FileListActivity`) — tested live, zero crashes.
 - **SELinux-Enforcing 1.5 GB ZRAM & Hardware Tuning on Boot:** Running ZRAM (`mkswap`/`swapon /dev/block/zram0`) and `tcp_congestion_control` from `/system/etc/init.d/` quietly fizzled out under SELinux `Enforcing` (`u:r:sysinit:s0` gets denied access to `ram_device` and `proc_net`). Moving the script to `/system/bin/p601_tune.sh` with a native Android 7.1 init service `/system/etc/init/p601_tune.rc` (`on property:sys.boot_completed=1`, `seclabel u:r:sudaemon:s0`) fixed it cleanly. Verified on a fresh boot: `1,535 MB` ZRAM, `deadline`, `2.0 GHz`, `533 MHz` Mali, `westwood`, `CABC=0`, and **zero SELinux AVC denials**.
-- **0-API `P601Updater` + Hands-Free TWRP OTA:** Built a pure API 25 Java app (`packages/P601Updater/`, installed to `/system/priv-app/P601Updater/P601Updater.apk`) that checks static `ota/latest.json` (no API keys, no rate limits), verifies SHA-256, writes `/cache/recovery/openrecoveryscript` for hands-free TWRP auto-flashing, and opens pre-filled GitHub Issues packed with device/kernel/memory diagnostics. End-to-end OpenRecoveryScript execution + auto-reboot to Android verified on real hardware.
+- **`P601Updater` (Settings → About tablet → System Update):** Built an API 25 Java app (`packages/P601Updater/`, installed to `/system/priv-app/P601Updater/P601Updater.apk`) that checks `ota/latest.json`, verifies SHA-256, writes `/cache/recovery/openrecoveryscript` for recovery installation via `PowerManager.reboot("recovery")` (`android.permission.RECOVERY`), and opens pre-filled GitHub Issues with device, kernel, and memory diagnostics. End-to-end download, SHA-256 check, TWRP flash, and auto-reboot to Android verified on real hardware.
 
 ### H. Native Linux Terminal Environment (Entware `armv7sf-k3.2` at `/opt` — Zero `chroot`, Zero `proot`, Zero Termux)
 Android's built-in Terminal (`com.android.terminal`) only ships barebones `mksh` and no package manager. Instead of reaching for `chroot`, `proot`, or Termux (and leaving `/system/bin/sh` untouched because Android boot really needs it), we run **Entware (`armv7sf-k3.2`, glibc 2.27)** natively on Linux 3.4:

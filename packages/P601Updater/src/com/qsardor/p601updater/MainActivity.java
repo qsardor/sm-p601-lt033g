@@ -217,12 +217,20 @@ public class MainActivity extends Activity {
     }
 
     private String readKernelVersion() {
+        String ver = System.getProperty("os.version");
+        if (ver != null && !ver.trim().isEmpty()) return ver.trim();
         try {
             BufferedReader br = new BufferedReader(new FileReader("/proc/version"));
             String line = br.readLine();
             br.close();
-            if (line != null && line.length() > 70) return line.substring(0, 70) + "...";
-            return line != null ? line : "unknown";
+            if (line != null) {
+                String[] parts = line.trim().split("\\s+");
+                if (parts.length >= 3 && "Linux".equals(parts[0]) && "version".equals(parts[1])) {
+                    return parts[2];
+                }
+                return line.trim();
+            }
+            return "unknown";
         } catch (Exception e) {
             return "unknown";
         }
@@ -310,7 +318,7 @@ public class MainActivity extends Activity {
                 conn.setReadTimeout(10000);
                 int code = conn.getResponseCode();
                 if (code != 200) {
-                    return "Check returned HTTP " + code + " (note: make repo public so ota/latest.json is reachable without login).";
+                    return "Could not check for updates (HTTP " + code + ").";
                 }
                 BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                 StringBuilder sb = new StringBuilder();
@@ -388,7 +396,7 @@ public class MainActivity extends Activity {
                     return "SHA-256 mismatch! File deleted for safety.";
                 }
                 downloadedZipPath = outFile.getAbsolutePath();
-                return "Downloaded & verified: " + downloadedZipPath + "\nTap 'Install & Reboot' to auto-flash in TWRP.";
+                return "Update downloaded and verified.\nTap 'Install & Reboot' to install in recovery.";
             } catch (Exception e) {
                 return "Download failed: " + e.getMessage();
             } finally {
