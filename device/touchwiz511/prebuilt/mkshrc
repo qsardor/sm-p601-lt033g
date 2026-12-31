@@ -1,0 +1,51 @@
+# Copyright (c) 2010, 2012, 2013, 2014
+#	Thorsten Glaser <tg@mirbsd.org>
+# This file is provided under the same terms as mksh.
+#-
+# Minimal /system/etc/mkshrc for Android
+#
+# Support: https://launchpad.net/mksh
+
+: ${HOSTNAME:=$(getprop ro.cm.device)}
+: ${HOSTNAME:=$(getprop ro.product.device)}
+: ${HOSTNAME:=android}
+: ${TMPDIR:=/data/local/tmp}
+export HOSTNAME TMPDIR
+
+if (( USER_ID )); then PS1='$'; else PS1='#'; fi
+PS4='[$EPOCHREALTIME] '; PS1='${|
+	local e=$?
+
+	(( e )) && REPLY+="$e|"
+
+	return $e
+}$HOSTNAME:${PWD:-?} '"$PS1 "
+
+if [ "z$ANDROID_SOCKET_adbd" != "z" ]; then
+   resize
+fi
+
+# --- SM-P601 Entware Native Linux Environment (zero chroot/proot) ---
+if [ -d /opt/bin ]; then
+    export PATH="/opt/bin:/opt/sbin:$PATH"
+    export TERMINFO="/opt/share/terminfo"
+    export TERM="${TERM:-xterm-256color}"
+    export SSL_CERT_FILE="/opt/etc/ssl/certs/ca-certificates.crt"
+    export GIT_SSL_CAINFO="/opt/etc/ssl/certs/ca-certificates.crt"
+fi
+[ -d /sdcard ] && [ "$HOME" = "/" -o -z "$HOME" ] && export HOME="/sdcard"
+alias ll='ls -la'
+alias la='ls -A'
+alias cls='clear'
+pkg() {
+    if [ "$(id -u)" = "0" ]; then
+        /opt/bin/opkg "$@" && chcon -R u:object_r:system_file:s0 /data/opt 2>/dev/null
+    else
+        su -c "PATH=/opt/bin:/opt/sbin:/system/bin:/system/xbin /opt/bin/opkg $* && chcon -R u:object_r:system_file:s0 /data/opt 2>/dev/null"
+    fi
+}
+if [ "$(id -u)" = "0" ]; then
+    PS1='root@p601:${PWD:-?} # '
+else
+    PS1='p601:${PWD:-?} $ '
+fi

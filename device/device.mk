@@ -373,6 +373,10 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/touchwiz511/prebuilt/TouchWizHome_K.apk:system/priv-app/TouchWizHome_K/TouchWizHome_K.apk \
     $(LOCAL_PATH)/touchwiz511/prebuilt/SecCalculator2_L.apk:system/priv-app/SecCalculator2_L/SecCalculator2_L.apk \
     $(LOCAL_PATH)/touchwiz511/prebuilt/libdrawglfunction.so:system/lib/libdrawglfunction.so \
+    $(LOCAL_PATH)/touchwiz511/prebuilt/libsecveRippleInk.so:system/lib/libsecveRippleInk.so \
+    $(LOCAL_PATH)/touchwiz511/prebuilt/PowerOn.wav:system/media/audio/ui/PowerOn.wav \
+    $(LOCAL_PATH)/touchwiz511/prebuilt/PowerOn.ogg:system/media/audio/ui/PowerOn.ogg \
+    $(LOCAL_PATH)/touchwiz511/prebuilt/resolv.conf:system/etc/resolv.conf \
     $(LOCAL_PATH)/touchwiz511/audio/ringtones/Over_the_horizon.ogg:system/media/audio/ringtones/Over_the_horizon.ogg \
     $(LOCAL_PATH)/touchwiz511/audio/notifications/S_Whistle.ogg:system/media/audio/notifications/S_Whistle.ogg \
     $(LOCAL_PATH)/touchwiz511/audio/ui/Charger_Connection.ogg:system/media/audio/ui/Charger_Connection.ogg

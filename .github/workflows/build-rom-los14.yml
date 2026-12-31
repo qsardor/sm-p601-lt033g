@@ -177,9 +177,9 @@ jobs:
           set +u
           # Apply Full TouchWiz 5.1.1 Source Mod patches (Lockscreen Water Ripple, Circular QS, SamsungSans, UI SFX)
           bash /mono/patches/touchwiz511/apply_touchwiz_patches.sh "$PWD"
-          # Replace LineageOS bootanimation with real decoded 24fps Samsung bootsamsung.qmg + PowerOn.wav
-          if [ -f "device/samsung/lt033g/touchwiz511/bootanimation.zip" ]; then
-            find vendor/cm/prebuilt/common/bootanimation -name "*.zip" -exec cp -f "device/samsung/lt033g/touchwiz511/bootanimation.zip" {} \; 2>/dev/null || true
+          # Replace LineageOS bootanimation with real decoded 24fps Samsung bootsamsung.qmg
+          if [ -f "device/samsung/lt033g/touchwiz511/prebuilt/bootanimation.zip" ]; then
+            find vendor/cm/prebuilt/common/bootanimation -name "*.zip" -exec cp -f "device/samsung/lt033g/touchwiz511/prebuilt/bootanimation.zip" {} \; 2>/dev/null || true
           fi
           source build/envsetup.sh
           lunch lineage_lt033g-userdebug
@@ -188,6 +188,19 @@ jobs:
           mka org.cyanogenmod.platform-res -j2
           mka SamsungDoze -j2
           mka libstlport camera.universal5420 -j2
+          mka systemimage -j2
+
+          # Overlay real hardware-verified Stock TouchWiz 5.1.1 SystemUI (RippleInk OpenGL + 118dp QS),
+          # framework-res, WallpaperPicker, Samsung 24fps bootanimation.zip, and Entware-ready mkshrc
+          PRE="device/samsung/lt033g/touchwiz511/prebuilt"
+          OUTSYS="out/target/product/lt033g/system"
+          cp -f "$PRE/SystemUI.apk" "$OUTSYS/priv-app/SystemUI/SystemUI.apk"
+          cp -f "$PRE/framework-res.apk" "$OUTSYS/framework/framework-res.apk"
+          mkdir -p "$OUTSYS/app/WallpaperPicker"
+          cp -f "$PRE/WallpaperPicker.apk" "$OUTSYS/app/WallpaperPicker/WallpaperPicker.apk"
+          cp -f "$PRE/bootanimation.zip" "$OUTSYS/media/bootanimation.zip"
+          cp -f "$PRE/mkshrc" "$OUTSYS/etc/mkshrc"
+          rm -rf out/target/product/lt033g/system.img out/target/product/lt033g/obj/PACKAGING/target_files_intermediates
           mka bacon -j2
           set -u
 
