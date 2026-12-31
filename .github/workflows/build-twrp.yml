@@ -1,0 +1,168 @@
+name: Build TWRP 3.7.0_9-0 (SM-P601 / lt033g)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-twrp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Maximize Free Runner Disk Space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          preinstalled-runtimes: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: false
+
+      - name: Checkout Monorepo
+        uses: actions/checkout@v7
+        with:
+          path: mono
+
+      - name: Compile LZMA-Enabled 3.4.113 Recovery zImage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc build-essential curl git libncurses5-dev libssl-dev lzop lzma python3
+          git clone --depth=1 -b lineage-17.1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git "$HOME/gcc49"
+          cd mono/kernel
+          export ARCH=arm SUBARCH=arm CROSS_COMPILE="$HOME/gcc49/bin/arm-linux-androidkernel-"
+          mkdir -p out
+          make O=out recovery_lt03_defconfig
+          bash scripts/config --file out/.config \
+            --disable KERNEL_GZIP --enable KERNEL_LZMA --enable RD_LZMA --enable DECOMPRESS_LZMA \
+            --enable USB_FUNCTIONFS --enable USB_ANDROID_SAMSUNG_MTP --enable SECURITY_SELINUX_BOOTPARAM
+          # Append androidboot.selinux=permissive directly to CONFIG_CMDLINE (CONFIG_CMDLINE_EXTEND=y) so init never blocks android_usb on boot
+          sed -i 's/^CONFIG_CMDLINE="\(.*\)"/CONFIG_CMDLINE="\1 androidboot.selinux=permissive"/' out/.config
+          grep -E "CONFIG_CMDLINE=|USB_FUNCTIONFS|USB_ANDROID_SAMSUNG_MTP|SELINUX_BOOTPARAM" out/.config
+          make O=out olddefconfig || yes "" | make O=out oldconfig
+          make O=out -j"$(nproc)" zImage
+          stat -c "Built recovery_lt03 LZMA zImage: %s bytes" out/arch/arm/boot/zImage
+          sudo mkdir -p /mnt/twrp_local/prebuilt /mnt/twrp_build /mnt/twrp_out
+          sudo chmod -R 777 /mnt/twrp_local /mnt/twrp_build /mnt/twrp_out
+          cp out/arch/arm/boot/zImage /mnt/twrp_local/prebuilt/zImage
+          cd "$GITHUB_WORKSPACE"
+          cp -r mono/twrp /mnt/twrp_local/twrp
+          rm -rf mono "$HOME/gcc49"
+          df -h /
+
+      - name: Build TWRP 3.7.0_9-0 inside Ubuntu 18.04 Container
+        run: |
+          cat > /mnt/twrp_build/run_twrp.sh << 'INNER'
+          #!/usr/bin/env bash
+          set -euxo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev \
+            liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzma lzop \
+            pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev openjdk-8-jdk python python3
+
+          ln -sf /usr/bin/python2 /usr/bin/python
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
+          chmod a+x /usr/local/bin/repo
+          git config --global user.name "SM-P601 Builder"
+          git config --global user.email "builder@local"
+          git config --global color.ui false
+
+          mkdir -p /mnt/twrp_build/src
+          cd /mnt/twrp_build/src
+          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_omni.git -b twrp-9.0
+          repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags
+
+          # Install lt033g / n1axx TWRP device tree + prebuilt LZMA recovery zImage
+          mkdir -p device/samsung/n1axx/prebuilt
+          cp -r /mnt/twrp_local/twrp/* device/samsung/n1axx/
+          cp /mnt/twrp_local/prebuilt/zImage device/samsung/n1axx/prebuilt/zImage
+          rm -f device/samsung/n1axx/omni.dependencies
+
+          # Adapt BoardConfig.mk for prebuilt LZMA kernel + modern TWRP 3.7.0_9-0 under 8 MB
+          sed -i '/^TARGET_KERNEL_CONFIG/d;/^TARGET_KERNEL_SOURCE/d;/^KERNEL_TOOLCHAIN/d;/^BOARD_CUSTOM_BOOTIMG_MK/d' device/samsung/n1axx/BoardConfig.mk
+          cat >> device/samsung/n1axx/BoardConfig.mk << 'EOF'
+
+          # Prebuilt 3.4.113-ShEV-Modern recovery kernel (with CONFIG_KERNEL_LZMA=y + CONFIG_RD_LZMA=y)
+          TARGET_PREBUILT_KERNEL := device/samsung/n1axx/prebuilt/zImage
+          LZMA_RAMDISK_TARGETS := recovery
+          BOARD_RAMDISK_USE_LZMA := true
+          TW_EXTRA_LANGUAGES := false
+          TW_EXCLUDE_SUPERSU := true
+          TW_EXCLUDE_NANO := true
+          TW_EXCLUDE_PYTHON := true
+          EOF
+
+          # Ensure legacy bionic/libc/zoneinfo/tzdata path exists for twrp-9.0 product makefiles
+          mkdir -p bionic/libc/zoneinfo
+          TZ_SRC=$(find system/timezone bionic -name tzdata -type f 2>/dev/null | head -n1)
+          [ -n "$TZ_SRC" ] && cp -f "$TZ_SRC" bionic/libc/zoneinfo/tzdata
+
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL=C
+          set +u
+          source build/envsetup.sh
+          lunch omni_n1axx-eng
+          mka -j"$(nproc)" recoveryimage || true
+          set -u
+
+          OUT="out/target/product/n1axx"
+          # Trim unused bloat from recovery/root (sanitizer runtime, offline charger, bash, f2fs) then repack with max LZMA (-9)
+          if [ -d "$OUT/recovery/root" ]; then
+            rm -f \
+              "$OUT/recovery/root/sbin/libclang_rt.ubsan_standalone-arm-android.so" \
+              "$OUT/recovery/root/sbin/charger" \
+              "$OUT/recovery/root/sbin/bash" \
+              "$OUT/recovery/root/sbin/sload.f2fs" \
+              "$OUT/recovery/root/sbin/mkfs.f2fs" \
+              "$OUT/recovery/root/sbin/fsck.f2fs" \
+              "$OUT/recovery/root/system/bin/sload_f2fs" \
+              "$OUT/recovery/root/system/bin/mkfs.f2fs"
+            out/host/linux-x86/bin/mkbootfs -d "$OUT/system" "$OUT/recovery/root" > "$OUT/ramdisk-recovery.cpio"
+            lzma -9 -f -k "$OUT/ramdisk-recovery.cpio"
+            out/host/linux-x86/bin/mkbootimg \
+              --kernel "$OUT/kernel" \
+              --ramdisk "$OUT/ramdisk-recovery.cpio.lzma" \
+              --cmdline "buildvariant=eng" \
+              --base 0x10000000 \
+              --pagesize 2048 \
+              --output "$OUT/recovery.img"
+          fi
+
+          IMG="$OUT/recovery.img"
+          printf "SEANDROIDENFORCE" >> "$IMG"
+          stat -c "kernel: %s B" "$OUT/kernel"
+          stat -c "ramdisk.lzma: %s B" "$OUT/ramdisk-recovery.cpio.lzma" 2>/dev/null || true
+          SIZE=$(stat -c %s "$IMG")
+          echo "Built recovery.img size: $SIZE bytes (limit: 8388608)"
+          if [ "$SIZE" -gt 8388608 ]; then
+            echo "=== TOP 20 LARGEST FILES IN recovery/root ==="
+            find "$OUT/recovery/root" -type f -exec stat -c "%s %n" {} + | sort -rn | head -n 20
+            echo "ERROR: recovery.img exceeds 8 MB partition limit!"
+            exit 1
+          fi
+
+          cp "$IMG" /mnt/twrp_out/twrp-3.7.0_9-0-lt033g.img
+          cp "$IMG" /mnt/twrp_out/recovery.img
+          (
+            cd /mnt/twrp_out
+            tar -H ustar -c recovery.img > twrp-3.7.0_9-0-lt033g.img.tar
+            rm -f recovery.img
+            sha256sum twrp-3.7.0_9-0-lt033g.img twrp-3.7.0_9-0-lt033g.img.tar > SHA256SUMS.txt
+            cat SHA256SUMS.txt
+          )
+          INNER
+          chmod +x /mnt/twrp_build/run_twrp.sh
+          docker run --rm \
+            -v /mnt/twrp_local:/mnt/twrp_local \
+            -v /mnt/twrp_build:/mnt/twrp_build \
+            -v /mnt/twrp_out:/mnt/twrp_out \
+            ubuntu:18.04 /mnt/twrp_build/run_twrp.sh
+
+      - name: Upload TWRP 3.7.0_9-0 Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: twrp-3.7.0_9-0-lt033g-${{ github.sha }}
+          path: /mnt/twrp_out/
+          retention-days: 30

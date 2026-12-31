@@ -1,0 +1,7 @@
+kernel/out/
+out/
+toolchain/
+*.img
+*.zip
+*.tar
+*.log

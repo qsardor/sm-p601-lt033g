@@ -1,0 +1,56 @@
+[
+    {
+        "remote": "github",
+        "repository": "ShevT/kernel_samsung_lt033g",
+        "revision": "cm-14.1",
+        "target_path": "kernel/samsung/lt033g"
+    },
+    {
+        "remote": "github",
+        "repository": "ShevT/vendor_samsung_lt033g",
+        "revision": "cm-14.1",
+        "target_path": "vendor/samsung/lt033g"
+    },
+    {
+        "remote": "github",
+        "repository": "LineageOS/android_hardware_samsung",
+        "revision": "cm-14.1",
+        "target_path": "hardware/samsung"
+    },
+    {
+        "remote": "github",
+        "repository": "LineageOS/android_hardware_samsung_slsi-cm_exynos",
+        "revision": "cm-14.1",
+        "target_path": "hardware/samsung_slsi-cm/exynos"
+    },
+    {
+        "remote": "github",
+        "repository": "LineageOS/android_hardware_samsung_slsi-cm_exynos5",
+        "revision": "cm-14.1",
+        "target_path": "hardware/samsung_slsi-cm/exynos5"
+    },
+    {
+        "remote": "github",
+        "repository": "LineageOS/android_hardware_samsung_slsi-cm_exynos5420",
+        "revision": "cm-14.1",
+        "target_path": "hardware/samsung_slsi-cm/exynos5420"
+    },
+    {
+        "remote": "github",
+        "repository": "LineageOS/android_hardware_samsung_slsi-cm_openmax",
+        "revision": "cm-14.1",
+        "target_path": "hardware/samsung_slsi-cm/openmax"
+    },
+    {
+        "remote": "github",
+        "revision": "cm-14.1",
+        "repository": "LineageOS/android_packages_apps_SamsungServiceMode",
+        "target_path": "packages/apps/SamsungServiceMode"
+    },
+    {
+        "remote": "github",
+        "revision": "cm-14.1",
+        "repository": "sultanxda/android_packages_apps_WeatherProviders",
+        "target_path": "packages/apps/WeatherProviders"
+    }
+]

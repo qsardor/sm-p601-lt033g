@@ -1,0 +1,23 @@
+on early-init
+    # Keep Exynos 5420 responsive for 2560x1600 CPU framebuffer rendering in TWRP
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor interactive
+    write /sys/devices/system/cpu/cpufreq/interactive/above_hispeed_delay "10000"
+    write /sys/devices/system/cpu/cpufreq/interactive/boost 1
+    write /sys/devices/system/cpu/cpufreq/interactive/boostpulse_duration 80000
+    write /sys/devices/system/cpu/cpufreq/interactive/go_hispeed_load 50
+    write /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq 1500000
+    write /sys/devices/system/cpu/cpufreq/interactive/io_is_busy 1
+    write /sys/devices/system/cpu/cpufreq/interactive/min_sample_time 40000
+    write /sys/devices/system/cpu/cpufreq/interactive/target_loads "50 1200000:60 1500000:75"
+    write /sys/devices/system/cpu/cpufreq/interactive/timer_rate 10000
+    write /sys/devices/system/cpu/cpufreq/interactive/timer_slack 10000
+
+on init
+    symlink /external_sd /extSdCard
+
+on boot
+    # Set vibrator intensity
+    write /sys/devices/virtual/timed_output/vibrator/pwm_value 100
+
+    # f_acm instances to 0
+    write /sys/devices/virtual/android_usb/android0/f_acm/instances 0

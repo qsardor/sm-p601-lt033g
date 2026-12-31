@@ -1,0 +1,15 @@
+allow priv_app self:udp_socket ioctl;
+allow priv_app device:dir { open read };
+allow priv_app exfat:dir create_dir_perms;
+allow priv_app exfat:file create_file_perms;
+allow priv_app fuseblk:dir create_dir_perms;
+allow priv_app fuseblk:file create_file_perms;
+
+# (cm-14.1 compat: type not in 7.1 sepolicy) allow priv_app proc_interrupts:file r_file_perms;
+
+allow priv_app cache_private_backup_file:dir r_dir_perms;
+allow priv_app configfs:dir r_dir_perms;
+allow priv_app mnt_media_rw_file:dir r_dir_perms;
+allow priv_app radio_data_file:dir r_dir_perms;
+allow priv_app system_app_data_file:dir r_dir_perms;
+allow priv_app unlabeled:dir r_dir_perms;

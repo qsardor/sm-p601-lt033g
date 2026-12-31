@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary_material_light">#ff0094b0</color>
+    <color name="primary_dark_material_light">#ff006b8f</color>
+    <color name="primary_material_dark">#ff006b8f</color>
+    <color name="primary_dark_material_dark">#ff005370</color>
+    <color name="accent_material_light">#ff00a5b5</color>
+    <color name="accent_material_dark">#ff00c4cc</color>
+    <color name="icon_accent">#ff0094b0</color>
+    <color name="preference_fallback_accent_color">#ff00a5b5</color>
+</resources>

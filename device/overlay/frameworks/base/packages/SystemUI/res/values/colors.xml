@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary_material_dark">#ff006b8f</color>
+    <color name="primary_dark_material_dark">#ff005370</color>
+    <color name="accent_material_dark">#ff00c4cc</color>
+    <color name="notification_panel_solid_background">#ff005370</color>
+    <color name="qs_tile_divider">#33ffffff</color>
+    <color name="qs_text">#ffffffff</color>
+    <color name="qs_subhead">#ccffffff</color>
+    <color name="qs_detail_button">#ff00c4cc</color>
+</resources>

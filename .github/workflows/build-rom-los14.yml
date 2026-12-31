@@ -1,0 +1,175 @@
+name: Build LineageOS 14.1 ROM (SM-P601 / lt033g)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-los14:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    steps:
+      - name: Maximize Free Runner Disk Space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          preinstalled-runtimes: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: false
+
+      - name: Enable ZRAM or Disk Swap & Prepare Build Dir
+        run: |
+          if sudo modprobe zram 2>/dev/null && [ -b /dev/zram0 ]; then
+            echo lz4 | sudo tee /sys/block/zram0/comp_algorithm >/dev/null || true
+            echo 6G | sudo tee /sys/block/zram0/disksize >/dev/null
+            sudo mkswap /dev/zram0
+            sudo swapon -p 100 /dev/zram0
+            echo "Enabled 6G ZRAM swap (0 disk used)"
+          else
+            SWAP_MB=$(free -m | awk '/Swap:/{print $2}')
+            echo "ZRAM unavailable; existing swap: ${SWAP_MB:-0} MiB"
+            if [ "${SWAP_MB:-0}" -lt 2500 ]; then
+              echo "Creating 3G disk swapfile at /swapfile_los14"
+              sudo fallocate -l 3G /swapfile_los14 || sudo dd if=/dev/zero of=/swapfile_los14 bs=1M count=3072 status=none
+              sudo chmod 600 /swapfile_los14
+              sudo mkswap /swapfile_los14
+              sudo swapon /swapfile_los14
+            else
+              echo "Existing swap is sufficient (${SWAP_MB} MiB)"
+            fi
+          fi
+          sudo rm -rf /usr/lib/jvm /usr/share/miniconda /usr/share/swift /usr/local/share/boost             /usr/local/share/vcpkg /usr/local/julia* /usr/local/aws* /usr/share/rust             /usr/local/graalvm* /usr/share/gradle* /usr/share/maven* /usr/local/lib/node_modules             /usr/local/share/chromium /usr/local/share/powershell /opt/pipx /opt/az             /usr/share/az_* /usr/share/dotnet /var/cache/apt/archives/* || true
+          sudo sysctl -w vm.swappiness=60 || true
+          sudo mkdir -p /mnt/los14 && sudo chmod 777 /mnt/los14
+          free -h
+          swapon --show
+          nproc
+          df -h
+
+      - name: Checkout Monorepo
+        uses: actions/checkout@v7
+        with:
+          path: mono
+
+      - name: Stage Device/Vendor/Kernel & Reclaim Checkout Space
+        run: |
+          sudo mkdir -p /mnt/los14_local && sudo chmod 777 /mnt/los14_local
+          mv mono/device mono/vendor mono/kernel mono/patches /mnt/los14_local/
+          rm -rf mono
+          df -h /
+
+      - name: Build LineageOS 14.1 inside Ubuntu 18.04 Container
+        run: |
+          cat > /mnt/los14/run_build.sh << 'INNER'
+          #!/usr/bin/env bash
+          set -euxo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev ca-certificates-java openjdk-8-jdk python python3
+
+          git lfs install --system || git lfs install
+
+          mkdir -p /usr/local/bin
+          curl -sSL https://storage.googleapis.com/git-repo-downloads/repo-1 -o /usr/local/bin/repo
+          chmod +x /usr/local/bin/repo
+
+          git config --global user.name "SM-P601 Builder"
+          git config --global user.email "builder@localhost"
+          git config --global color.ui false
+
+          cd /build
+          repo init --depth=1 -u https://github.com/LineageOS/android.git -b cm-14.1
+
+          mkdir -p .repo/local_manifests
+          cat > .repo/local_manifests/lt033g.xml << 'XML'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <manifest>
+            <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_arm64" />
+            <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86" />
+            <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86_64" />
+            <project name="LineageOS/android_hardware_samsung" path="hardware/samsung" remote="github" revision="cm-14.1" />
+            <project name="LineageOS/android_hardware_samsung_slsi-cm_exynos" path="hardware/samsung_slsi-cm/exynos" remote="github" revision="cm-14.1" />
+            <project name="LineageOS/android_hardware_samsung_slsi-cm_exynos5" path="hardware/samsung_slsi-cm/exynos5" remote="github" revision="cm-14.1" />
+            <project name="LineageOS/android_hardware_samsung_slsi-cm_exynos5420" path="hardware/samsung_slsi-cm/exynos5420" remote="github" revision="cm-14.1" />
+            <project name="LineageOS/android_hardware_samsung_slsi-cm_openmax" path="hardware/samsung_slsi-cm/openmax" remote="github" revision="cm-14.1" />
+            <project name="LineageOS/android_packages_apps_SamsungServiceMode" path="packages/apps/SamsungServiceMode" remote="github" revision="cm-14.1" />
+            <project name="LineageOS/android_packages_resources_devicesettings" path="packages/resources/devicesettings" remote="github" revision="cm-14.1" />
+            <project name="LineageOS/android_external_stlport" path="external/stlport" remote="github" revision="cm-14.1" />
+          </manifest>
+          XML
+
+          repo sync -c -j8 --force-sync --no-clone-bundle --no-tags
+          (cd external/chromium-webview/prebuilt/arm && git lfs install --local && git lfs pull)
+          ls -lh external/chromium-webview/prebuilt/arm/webview.apk
+          unzip -t external/chromium-webview/prebuilt/arm/webview.apk >/dev/null
+          rm -rf .repo/project-objects .repo/projects external/chromium-webview/prebuilt/arm/.git
+          rm -rf prebuilts/gcc/linux-x86/aarch64 prebuilts/gcc/linux-x86/mips prebuilts/gcc/linux-x86/x86 \
+                 prebuilts/gcc/darwin-x86 prebuilts/clang/host/darwin-x86 prebuilts/misc/darwin-x86 \
+                 prebuilts/python/darwin-x86 prebuilts/go/darwin-x86 prebuilts/tools/darwin-x86 \
+                 prebuilts/qemu-kernel prebuilts/eclipse cts developers pdk || true
+          find prebuilts/ndk -maxdepth 4 -type d \( -name "arch-arm64" -o -name "arch-mips*" -o -name "arch-x86*" \) -exec rm -rf {} + 2>/dev/null || true
+          apt-get clean && rm -rf /var/lib/apt/lists/*
+          df -h
+
+          mkdir -p device/samsung vendor/samsung kernel/samsung
+          mv /mono/device device/samsung/lt033g
+          mv /mono/vendor vendor/samsung/lt033g
+          mv /mono/kernel kernel/samsung/lt033g
+
+          sed -i "s/TLSv1, TLSv1.1, //g" /etc/java-8-openjdk/security/java.security || true
+          sed -i "/CyanogenSetupWizard/d" vendor/cm/config/common.mk || true
+
+          export USER=root
+          export LOGNAME=root
+          export HOME=/root
+          export LC_ALL=C
+          export LANG=C
+          export WITH_SU=true
+          export WITH_DEXPREOPT=false
+          export ANDROID_JACK_VM_ARGS="-Dfile.encoding=UTF-8 -XX:+TieredCompilation -Xmx3500m"
+          export JACK_SERVER_VM_ARGUMENTS="-Dfile.encoding=UTF-8 -XX:+TieredCompilation -Xmx3500m"
+
+          (
+            while true; do
+              sleep 300
+              echo "[STATS $(date -u +%H:%M:%S)] $(df -h / | awk 'NR==2{print "Disk:"$3"/"$2" ("$4" free, "$5")"}') | $(free -h | awk '/Mem:/{m="RAM:"$3"/"$2} /Swap:/{s="Swap:"$3"/"$2} END{print m" "s}')"
+            done
+          ) &
+          STATS_PID=$!
+          trap "kill $STATS_PID 2>/dev/null || true" EXIT
+
+          set +u
+          # Apply Full TouchWiz 5.1.1 Source Mod patches (Lockscreen Water Ripple, Circular QS, SamsungSans, UI SFX)
+          bash /mono/patches/touchwiz511/apply_touchwiz_patches.sh "$PWD"
+          # Replace LineageOS bootanimation with real decoded 24fps Samsung bootsamsung.qmg + PowerOn.wav
+          if [ -f "device/samsung/lt033g/touchwiz511/bootanimation.zip" ]; then
+            find vendor/cm/prebuilt/common/bootanimation -name "*.zip" -exec cp -f "device/samsung/lt033g/touchwiz511/bootanimation.zip" {} \; 2>/dev/null || true
+          fi
+          source build/envsetup.sh
+          lunch lineage_lt033g-userdebug
+          mka sepolicy -j2
+          mka bootimage -j2
+          mka org.cyanogenmod.platform-res -j2
+          mka SamsungDoze -j2
+          mka libstlport camera.universal5420 -j2
+          mka bacon -j2
+          set -u
+
+          mkdir -p /build/dist
+          cp out/target/product/lt033g/lineage-14.1-*.zip /build/dist/
+          cp out/target/product/lt033g/boot.img /build/dist/
+          (cd /build/dist && sha256sum * > SHA256SUMS.txt)
+          ls -lh /build/dist/
+          INNER
+          sed -i 's/^          //' /mnt/los14/run_build.sh
+          chmod +x /mnt/los14/run_build.sh
+          docker run --rm --memory=6400m --memory-swap=-1 --oom-score-adj=500 -v "/mnt/los14_local:/mono" -v "/mnt/los14:/build" ubuntu:18.04 /build/run_build.sh
+
+      - name: Upload LineageOS 14.1 ROM Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: lineage-14.1-lt033g-${{ github.sha }}
+          path: /mnt/los14/dist/
+          retention-days: 30

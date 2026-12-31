@@ -1,0 +1,8 @@
+[
+    {
+        "remote": "github",
+        "repository": "ShevT/kernel_samsung_lt033g",
+        "revision": "cm-14.1",
+        "target_path": "kernel/samsung/universal5420"
+    }
+]
