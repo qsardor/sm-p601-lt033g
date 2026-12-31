@@ -53,9 +53,17 @@ jobs:
         with:
           path: mono
 
+      - name: Restore ccache for Faster Incremental Builds
+        uses: actions/cache@v4
+        with:
+          path: /mnt/los14_ccache
+          key: los14-lt033g-ccache-${{ github.sha }}
+          restore-keys: |
+            los14-lt033g-ccache-
+
       - name: Stage Device/Vendor/Kernel & Reclaim Checkout Space
         run: |
-          sudo mkdir -p /mnt/los14_local && sudo chmod 777 /mnt/los14_local
+          sudo mkdir -p /mnt/los14_local /mnt/los14_ccache && sudo chmod 777 /mnt/los14_local /mnt/los14_ccache
           mv mono/device mono/vendor mono/kernel mono/patches mono/packages /mnt/los14_local/
           rm -rf mono
           df -h /
@@ -67,7 +75,7 @@ jobs:
           set -euxo pipefail
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
-          apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev ca-certificates-java openjdk-8-jdk python python3
+          apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop openssl pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev ca-certificates-java openjdk-8-jdk python python3
 
           git lfs install --system || git lfs install
 
@@ -122,37 +130,50 @@ jobs:
           fi
           chmod +x device/samsung/lt033g/rootdir/bin/p601_tune.sh 2>/dev/null || true
 
-          # Refresh Android system CA bundle with latest Mozilla root certificates
+          # Refresh Android system CA bundle safely (stage to /tmp/cacerts_new first; never wipe unless >= 80 certs succeed)
           if curl -fsSL https://curl.se/ca/cacert.pem -o /tmp/cacert.pem && [ -d system/ca-certificates/files ]; then
-            python3 - << 'CAPY' || true
-          import re, subprocess
+            python3 - << 'CAPY'
+          import re, shutil, subprocess
           from pathlib import Path
           pem = Path("/tmp/cacert.pem").read_text(encoding="utf-8", errors="replace")
           certs = re.findall(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", pem, re.S)
-          if len(certs) >= 80:
+          tmp = Path("/tmp/cacerts_new")
+          shutil.rmtree(tmp, ignore_errors=True)
+          tmp.mkdir(parents=True, exist_ok=True)
+          counts = {}
+          for c in certs:
+              h = subprocess.check_output(["openssl", "x509", "-inform", "PEM", "-subject_hash_old", "-noout"], input=c.encode()).decode().strip()
+              idx = counts.get(h, 0)
+              counts[h] = idx + 1
+              txt = subprocess.check_output(["openssl", "x509", "-inform", "PEM", "-text", "-fingerprint"], input=c.encode()).decode()
+              (tmp / f"{h}.{idx}").write_text(txt, encoding="utf-8")
+          gen = list(tmp.glob("*"))
+          print(f"Generated {len(gen)} Mozilla root CAs in {tmp}")
+          if len(gen) >= 80:
               out = Path("system/ca-certificates/files")
               for old in out.glob("*"):
                   if old.is_file():
                       old.unlink()
-              counts = {}
-              for c in certs:
-                  h = subprocess.check_output(["openssl", "x509", "-inform", "PEM", "-subject_hash_old", "-noout"], input=c.encode()).decode().strip()
-                  idx = counts.get(h, 0)
-                  counts[h] = idx + 1
-                  txt = subprocess.check_output(["openssl", "x509", "-inform", "PEM", "-text", "-fingerprint"], input=c.encode()).decode()
-                  (out / f"{h}.{idx}").write_text(txt, encoding="utf-8")
-              print(f"Updated system/ca-certificates/files with {len(certs)} Mozilla root CAs")
+              for f in gen:
+                  shutil.copy2(f, out / f.name)
+              print(f"Swapped {len(gen)} fresh Mozilla root CAs into system/ca-certificates/files")
           CAPY
+            ls system/ca-certificates/files | wc -l
           fi
 
           sed -i "s/TLSv1, TLSv1.1, //g" /etc/java-8-openjdk/security/java.security || true
           sed -i "/CyanogenSetupWizard/d" vendor/cm/config/common.mk || true
+          sed -i "s/UNOFFICIAL/TouchWiz/g" vendor/cm/config/common.mk || true
 
           export USER=root
           export LOGNAME=root
           export HOME=/root
           export LC_ALL=C
           export LANG=C
+          export USE_CCACHE=1
+          export CCACHE_DIR=/ccache
+          export CCACHE_COMPRESS=1
+          ccache -M 6G
           export CM_BUILDTYPE=TouchWiz
           export BUILD_DISPLAY_ID=NJH47F.P601XXUFZL1
           export WITH_SU=true
@@ -186,6 +207,7 @@ jobs:
           mka bacon -j2
           set -u
 
+          ccache -s || true
           mkdir -p /build/dist
           cp out/target/product/lt033g/lineage-14.1-*.zip /build/dist/
           cp out/target/product/lt033g/boot.img /build/dist/
@@ -194,7 +216,7 @@ jobs:
           INNER
           sed -i 's/^          //' /mnt/los14/run_build.sh
           chmod +x /mnt/los14/run_build.sh
-          docker run --rm --memory=6400m --memory-swap=-1 --oom-score-adj=500 -v "/mnt/los14_local:/mono" -v "/mnt/los14:/build" ubuntu:18.04 /build/run_build.sh
+          docker run --rm --memory=6400m --memory-swap=-1 --oom-score-adj=500 -v "/mnt/los14_local:/mono" -v "/mnt/los14:/build" -v "/mnt/los14_ccache:/ccache" ubuntu:18.04 /build/run_build.sh
 
       - name: Upload LineageOS 14.1 ROM Artifact
         uses: actions/upload-artifact@v7
