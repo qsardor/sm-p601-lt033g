@@ -9,20 +9,31 @@ Old tablets feel weirdly empty on bare AOSP — you lose all the charm that made
 
 ## Real Stock TouchWiz 5.1.1 Goodies
 - **Water-Ripple Lockscreen (`RippleInk` OpenGL):** The real Stock `libsecveRippleInk.so` running at `48+ FPS` inside `SystemUI`. Also turned off double-tap-to-sleep so you can actually play with the ripples without locking the screen by accident.
-- **Quick Settings & SystemUI:** Classic `#00A2C7` Teal-Cyan TouchWiz look and feel.
-- **TouchWiz Home (`TouchWizHome_K`):** Deodexed against Stock `boot.oat`, with `234` `.qmg` → `.png` and `111` real `.9.png` nine-patches. Also wired the bottom-left **My Files** folder button straight to **Material Files** so it opens smoothly instead of crashing.
+- **Quick Settings & SystemUI:** Classic `#00A2C7` Teal-Cyan TouchWiz look, with Quick Settings tile height expanded (`88dp → 118dp`) and tighter vertical padding so tablet tile labels never clip.
+- **TouchWiz Home (`TouchWizHome_K`) + Optional Trebuchet:** Unified TouchWiz-first ROM — `TouchWizHome_K` is the default launcher (deodexed against Stock `boot.oat`, with `234` `.qmg` → `.png` and `111` real `.9.png` nine-patches, and the bottom-left **My Files** folder button wired straight to **Material Files**). LineageOS's `Trebuchet` launcher is kept installed as an optional fallback if someone prefers it.
 - **TouchWiz Calculator (`SecCalculator2_L`):** Real Stock Lollipop tablet calculator, deodexed and working smoothly.
 - **Wallpapers, Boot & Font:** Stock `WallpaperPicker` + `framework-res` wallpapers, 24 FPS `bootanimation.zip`, classic `PowerOn.wav`, and `SamsungSans`.
 
-## Fresh `/system` Apps (13 Dusty 2016 Apps Cleaned Out)
-- **Browser:** `Fennec 143.0.3` (GeckoView 143, `armeabi-v7a`)
-- **App Store:** Original `F-Droid 2.0.3` (with `libandroidx.graphics.path.so`)
-- **Media & Files:** `VLC`, `Material Files`, `OpenCamera`
-- **Keyboard:** `HeliBoard`
-- **Terminal:** Original LineageOS `Terminal` supercharged with native Entware (`/opt`) — see [Extras & Terminal](EXTRAS_TERMINAL_AND_TOOLS.md)
-- **Updater & Bug Reporter:** `P601Updater` (`/system/priv-app/P601Updater/`) — checks a tiny static `ota/latest.json` (no API key), verifies SHA-256, lets TWRP auto-flash hands-free, and opens a pre-filled GitHub issue if something breaks.
+## Fresh `/system` Apps (Old 2016 AOSP Apps Replaced)
+Old 2016 AOSP system apps (`LatinIME`, `Gallery2`, `DeskClock`, `Calendar`, `Contacts`, `messaging`, `Recorder`) and unused clutter (`Development`, `LiveWallpapersPicker`, `PicoTts`, `HTMLViewer`) were replaced with modern open-source apps baked into `/system/app/` (with all runtime permissions granted):
+- **TouchWiz-Themed Fossify Suite (Android 7.1 final compatible builds, keeping real Stock TouchWiz 5.1.1 icons decoded from `.qmg`/`.astc` at standard `mdpi`–`xxxhdpi` densities):**
+  - **Gallery:** `Fossify Gallery 1.2.1` (Stock `SecGallery2013` yellow flower icon)
+  - **Clock:** `Fossify Clock 1.1.0` (Stock `SecTabletClockPackage` icon)
+  - **Calendar:** `Fossify Calendar 1.0.3` (Stock `S Planner` `31` icon)
+  - **Contacts:** `Fossify Contacts 1.0.1` (Stock `SecContacts` icon)
+  - **Messages:** `Fossify Messages 1.0.1` (Stock `SecMms` icon, default SMS app)
+  - **Voice Recorder:** `Fossify Voice Recorder 1.0.0` (Stock Samsung blue microphone icon)
+- **Browser, Media & Tools (original signatures preserved for F-Droid updates):**
+  - **Browser:** `Fennec 143.0.3` (GeckoView 143, `armeabi-v7a`)
+  - **App Store:** Original `F-Droid 2.0.3`
+  - **Media & Files:** `VLC`, `Material Files`, `Open Camera`
+  - **Keyboard:** `HeliBoard` (enabled as default IME; old AOSP `LatinIME` removed)
+- **Terminal:** Original LineageOS `Terminal` paired with native Entware (`/opt`) — see [Extras & Terminal](EXTRAS_TERMINAL_AND_TOOLS.md)
+- **Built-in OTA Updates (`P601Updater`):** Lives in `/system/priv-app/P601Updater/` and stays hidden from the App Drawer — opens right from **Settings → About tablet → System Update**. Checks `ota/latest.json`, downloads updates straight from GitHub Releases, verifies SHA-256, hands off to TWRP via OpenRecoveryScript (`android.permission.RECOVERY`), and opens pre-filled GitHub Issues with device, kernel, and memory info.
 
 ## Little Fixes That Make Daily Use Nice
+- **OS Release Name:** Changed build release type from `UNOFFICIAL` to `TouchWiz` (`14.1-20261231-TouchWiz-lt033g`).
+- **Updated HTTPS & WebView:** System WebView is on Chromium `119.0.6045.134` (the final WebView release supporting Android 7.1), and `/system/etc/security/cacerts` is updated to the current 2026 Mozilla root CA bundle (`113` certificates). Security patch level remains honestly reported at `2021-06-05` (no spoofed `build.prop` dates).
 - **IR Blaster Bootloop:** Fixed `/sys/class/sec/sec_ir/ir_send` permissions (`chown system radio`, `0660`) so `ConsumerIrService` stays happy.
 - **Camera HAL:** Open-source `exynos5420` camera wrapper (`device/camera/`).
 - **GPS & Modem:** Added `LineageOS/android_external_stlport` (`cm-14.1`) so `gpsd`, `rild`, and `cpboot-daemon` have `libstlport.so`.
@@ -33,6 +44,8 @@ Old tablets feel weirdly empty on bare AOSP — you lose all the charm that made
 ## Build Info (`build.prop`)
 ```properties
 ro.build.display.id=NJH47F.P601XXUFZL1
+ro.cm.releasetype=TouchWiz
+ro.cm.display.version=14.1-20261231-TouchWiz-lt033g
 ro.rom.build_id=NJH47F.P601XXUFZL1
 ro.rom.source_url=https://github.com/qsardor/sm-p601-lt033g
 ro.rom.issues_url=https://github.com/qsardor/sm-p601-lt033g/issues

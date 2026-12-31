@@ -4,15 +4,17 @@
 
 <img src="docs/sm-p601.jpg" alt="Samsung Galaxy Note 10.1 2014 Edition SM-P601" width="520" />
 
-**`NJH47F.P601XXUFZL1` · Real TouchWiz 5.1.1 on Android 7.1.2 · Linux `3.4.113-ShEV-Modern` · TWRP `3.7.0_9-0` · Native Linux Terminal**
+**`NJH47F.P601XXUFZL1` · `TouchWiz` Unified ROM on Android 7.1.2 · Linux `3.4.113-ShEV-Modern` · TWRP `3.7.0_9-0` · Native Linux Terminal · Built-in OTA Updates**
 
 </div>
 
 <br />
 
+> **Work in progress:** This project is still under active development. The repository is public right now so we can test built-in OTA updates via GitHub Releases end-to-end. Full source-built releases will land once all live patches are merged into the build pipeline.
+
 Found a 2013 **Galaxy Note 10.1 (`SM-P601` / Exynos 5420)** sitting around and thought: *what if we actually make this thing fun to use again?* :)
 
-So me and my AI bro spent a few 2 AM sessions bringing it back to life — bridging the **real Stock TouchWiz 5.1.1** experience (yes, even the water-ripple lockscreen!) onto Android 7.1.2, tuning the Linux 3.4 kernel with 1.5 GB ZRAM and a clean-room open-source Sensor HAL, squeezing modern **TWRP `3.7.0_9-0`** under the tiny 8 MB recovery limit, and turning the built-in terminal into a real native Linux playground (`Python 3.14`, `git 2.50`, `opkg`) — no containers, no weird workarounds, just stuff that boots and works.
+So me and my AI bro spent a few 2 AM sessions bringing it back to life — building a single unified **TouchWiz-first ROM** (with LineageOS's `Trebuchet` launcher kept as an optional fallback) that bridges the **real Stock TouchWiz 5.1.1** experience (yes, even the water-ripple lockscreen!) onto Android 7.1.2, replaces dusty 2016 AOSP apps with fresh FOSS apps while keeping authentic Stock TouchWiz icons intact, adds built-in **OTA System Updates** right inside **Settings → About tablet → System Update**, tunes the Linux 3.4 kernel with 1.5 GB ZRAM and an open-source Sensor HAL, squeezes modern **TWRP `3.7.0_9-0`** under the 8 MB recovery limit, and turns the built-in terminal into a native Linux environment (`Python 3.14`, `git 2.50`, `opkg`).
 
 > **Repo & Issues:** [`github.com/qsardor/sm-p601-lt033g`](https://github.com/qsardor/sm-p601-lt033g) · [Found a bug? Open an issue](https://github.com/qsardor/sm-p601-lt033g/issues)
 
