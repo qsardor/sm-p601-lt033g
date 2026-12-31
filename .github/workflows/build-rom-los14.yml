@@ -54,7 +54,7 @@ jobs:
           path: mono
 
       - name: Restore ccache for Faster Incremental Builds
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /mnt/los14_ccache
           key: los14-lt033g-ccache-${{ github.sha }}
@@ -75,7 +75,7 @@ jobs:
           set -euxo pipefail
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
-          apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop openssl pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev ca-certificates-java openjdk-8-jdk python python3
+          apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop openssl pngcrush python3-pil rsync schedtool squashfs-tools xsltproc zip zipalign zlib1g-dev ca-certificates-java openjdk-8-jdk python python3
 
           git lfs install --system || git lfs install
 
@@ -135,6 +135,14 @@ jobs:
             python3 /mono/tools/update_cacerts.py /tmp/cacert.pem system/ca-certificates/files
             ls system/ca-certificates/files | wc -l
           fi
+
+          # Fetch verified API<=25 ARMv7 FOSS & TouchWiz-icon Fossify apps into device/samsung/lt033g/p601_apps.mk
+          python3 /mono/tools/fetch_and_stage_apps.py device/samsung/lt033g
+
+          # Remove replaced 2016 AOSP apps from product makefiles safely (preserve trailing '\' continuations; keep Trebuchet)
+          for app in LatinIME Gallery2 DeskClock Calendar Contacts messaging Recorder Development LiveWallpapersPicker PicoTts HTMLViewer ExactCalculator Jelly Browser Eleven CMFileManager Snap Camera2; do
+            sed -i "s/^[[:space:]]*${app}\([[:space:]]*\\\\\?\)$/\1/" build/target/product/*.mk vendor/cm/config/*.mk 2>/dev/null || true
+          done
 
           sed -i "s/TLSv1, TLSv1.1, //g" /etc/java-8-openjdk/security/java.security || true
           sed -i "/CyanogenSetupWizard/d" vendor/cm/config/common.mk || true

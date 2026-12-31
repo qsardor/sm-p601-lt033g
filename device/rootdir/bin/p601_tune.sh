@@ -61,3 +61,25 @@ fi
 [ -w /proc/sys/net/ipv4/tcp_congestion_control ] && echo westwood > /proc/sys/net/ipv4/tcp_congestion_control
 
 exit 0
+
+# First-boot defaults: HeliBoard keyboard, Fossify Messages SMS, and runtime permissions for preinstalled FOSS apps
+if [ ! -f /data/local/.p601_apps_init_v1 ]; then
+  (
+    sleep 25
+    if pm path helium314.keyboard >/dev/null 2>&1; then
+      ime enable helium314.keyboard/.latin.LatinIME >/dev/null 2>&1
+      ime set helium314.keyboard/.latin.LatinIME >/dev/null 2>&1
+    fi
+    if pm path org.fossify.messages >/dev/null 2>&1; then
+      settings put secure sms_default_application org.fossify.messages >/dev/null 2>&1
+    fi
+    for pkg in org.fossify.gallery org.fossify.clock org.fossify.calendar org.fossify.contacts org.fossify.messages org.fossify.voicerecorder me.zhanghai.android.files net.sourceforge.opencamera org.videolan.vlc org.mozilla.fennec_fdroid helium314.keyboard com.qsardor.p601updater; do
+      if pm path "$pkg" >/dev/null 2>&1; then
+        for p in $(dumpsys package "$pkg" | sed -n '/requested permissions:/,/install permissions:/p' | grep 'android\.permission\.' | sed 's/:.*//; s/ //g' | sort -u); do
+          pm grant "$pkg" "$p" >/dev/null 2>&1
+        done
+      fi
+    done
+    touch /data/local/.p601_apps_init_v1
+  ) &
+fi

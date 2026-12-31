@@ -364,12 +364,17 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.rom.issues_url=https://github.com/qsardor/sm-p601-lt033g/issues \
     ro.rom.docs_url=https://github.com/qsardor/sm-p601-lt033g/tree/main/docs
 
-# TouchWiz 5.1.1 Mod: Open-source S-Pen Air Command + Built-in System Updater + Authentic Audio & Bootanimation
+# TouchWiz 5.1.1 Mod: Open-source S-Pen Air Command + Built-in System Updater + Authentic Audio, Launcher, Calculator & Bootanimation
 PRODUCT_PACKAGES += \
     AirCommandOpen \
     P601Updater
 
 PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/touchwiz511/prebuilt/TouchWizHome_K.apk:system/priv-app/TouchWizHome_K/TouchWizHome_K.apk \
+    $(LOCAL_PATH)/touchwiz511/prebuilt/SecCalculator2_L.apk:system/priv-app/SecCalculator2_L/SecCalculator2_L.apk \
+    $(LOCAL_PATH)/touchwiz511/prebuilt/libdrawglfunction.so:system/lib/libdrawglfunction.so \
     $(LOCAL_PATH)/touchwiz511/audio/ringtones/Over_the_horizon.ogg:system/media/audio/ringtones/Over_the_horizon.ogg \
     $(LOCAL_PATH)/touchwiz511/audio/notifications/S_Whistle.ogg:system/media/audio/notifications/S_Whistle.ogg \
     $(LOCAL_PATH)/touchwiz511/audio/ui/Charger_Connection.ogg:system/media/audio/ui/Charger_Connection.ogg
+
+$(call inherit-product-if-exists, $(LOCAL_PATH)/p601_apps.mk)
