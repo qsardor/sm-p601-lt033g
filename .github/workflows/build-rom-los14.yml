@@ -64,7 +64,7 @@ jobs:
       - name: Stage Device/Vendor/Kernel & Reclaim Checkout Space
         run: |
           sudo mkdir -p /mnt/los14_local /mnt/los14_ccache && sudo chmod 777 /mnt/los14_local /mnt/los14_ccache
-          mv mono/device mono/vendor mono/kernel mono/patches mono/packages /mnt/los14_local/
+          mv mono/device mono/vendor mono/kernel mono/patches mono/packages mono/tools /mnt/los14_local/
           rm -rf mono
           df -h /
 
@@ -130,34 +130,9 @@ jobs:
           fi
           chmod +x device/samsung/lt033g/rootdir/bin/p601_tune.sh 2>/dev/null || true
 
-          # Refresh Android system CA bundle safely (stage to /tmp/cacerts_new first; never wipe unless >= 80 certs succeed)
+          # Refresh Android system CA bundle safely via standalone script
           if curl -fsSL https://curl.se/ca/cacert.pem -o /tmp/cacert.pem && [ -d system/ca-certificates/files ]; then
-            python3 - << 'CAPY'
-          import re, shutil, subprocess
-          from pathlib import Path
-          pem = Path("/tmp/cacert.pem").read_text(encoding="utf-8", errors="replace")
-          certs = re.findall(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", pem, re.S)
-          tmp = Path("/tmp/cacerts_new")
-          shutil.rmtree(tmp, ignore_errors=True)
-          tmp.mkdir(parents=True, exist_ok=True)
-          counts = {}
-          for c in certs:
-              h = subprocess.check_output(["openssl", "x509", "-inform", "PEM", "-subject_hash_old", "-noout"], input=c.encode()).decode().strip()
-              idx = counts.get(h, 0)
-              counts[h] = idx + 1
-              txt = subprocess.check_output(["openssl", "x509", "-inform", "PEM", "-text", "-fingerprint"], input=c.encode()).decode()
-              (tmp / f"{h}.{idx}").write_text(txt, encoding="utf-8")
-          gen = list(tmp.glob("*"))
-          print(f"Generated {len(gen)} Mozilla root CAs in {tmp}")
-          if len(gen) >= 80:
-              out = Path("system/ca-certificates/files")
-              for old in out.glob("*"):
-                  if old.is_file():
-                      old.unlink()
-              for f in gen:
-                  shutil.copy2(f, out / f.name)
-              print(f"Swapped {len(gen)} fresh Mozilla root CAs into system/ca-certificates/files")
-          CAPY
+            python3 /mono/tools/update_cacerts.py /tmp/cacert.pem system/ca-certificates/files
             ls system/ca-certificates/files | wc -l
           fi
 
