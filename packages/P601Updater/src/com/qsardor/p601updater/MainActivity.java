@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
         header.setPadding(pad, dp(22), pad, dp(18));
 
         TextView title = new TextView(this);
-        title.setText("SM-P601 System Update");
+        title.setText("System Update");
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
         body.addView(infoCard);
 
         // Status Card
-        statusView = makeCard("Tap 'Check for Updates' to check static ota/latest.json (zero API, zero rate limit).");
+        statusView = makeCard("Tap Check for Updates to see if a newer build is available.");
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         sp.topMargin = dp(14);
@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
         });
         body.addView(checkBtn);
 
-        downloadBtn = makeButton("Download & Verify Update ZIP", "#FF007A96", Color.WHITE);
+        downloadBtn = makeButton("Download Update", "#FF007A96", Color.WHITE);
         downloadBtn.setVisibility(View.GONE);
         downloadBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -135,7 +135,7 @@ public class MainActivity extends Activity {
         });
         body.addView(downloadBtn);
 
-        installBtn = makeButton("Install & Reboot (Auto-Flash in TWRP)", "#FF1E7E34", Color.WHITE);
+        installBtn = makeButton("Install & Reboot", "#FF1E7E34", Color.WHITE);
         installBtn.setVisibility(View.GONE);
         installBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -145,7 +145,7 @@ public class MainActivity extends Activity {
         });
         body.addView(installBtn);
 
-        Button bugBtn = makeButton("Report Bug on GitHub (Pre-filled Logs)", "#FF2E3B42", Color.WHITE);
+        Button bugBtn = makeButton("Report a Bug", "#FF2E3B42", Color.WHITE);
         bugBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
         });
         body.addView(bugBtn);
 
-        Button docsBtn = makeButton("Open Guides & Source on GitHub", "#FFE3ECF0", Color.parseColor("#FF1A2A32"));
+        Button docsBtn = makeButton("Source & Guides", "#FFE3ECF0", Color.parseColor("#FF1A2A32"));
         docsBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -297,7 +297,7 @@ public class MainActivity extends Activity {
         protected void onPreExecute() {
             checkBtn.setEnabled(false);
             downloadBtn.setVisibility(View.GONE);
-            statusView.setText("Checking " + OTA_JSON_URL + " ...");
+            statusView.setText("Checking for updates...");
         }
 
         @Override
@@ -352,7 +352,7 @@ public class MainActivity extends Activity {
         @Override
         protected void onPreExecute() {
             downloadBtn.setEnabled(false);
-            statusView.setText("Downloading update ZIP to /sdcard/Download/ ...");
+            statusView.setText("Downloading update...");
         }
 
         @Override
