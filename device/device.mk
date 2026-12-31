@@ -343,9 +343,10 @@ PRODUCT_PROPERTY_OVERRIDES += \
 
 $(call inherit-product-if-exists, frameworks/native/build/phone-xxhdpi-3072-hwui-memory.mk)
 
-# Persistent 1.5 GB ZRAM + deadline + westwood tuning
+# Persistent 1.5 GB ZRAM + deadline + westwood tuning (native SELinux-clean init service)
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/rootdir/etc/init.d/99p601_tune:system/etc/init.d/99p601_tune
+    $(LOCAL_PATH)/rootdir/etc/init/p601_tune.rc:system/etc/init/p601_tune.rc \
+    $(LOCAL_PATH)/rootdir/bin/p601_tune.sh:system/bin/p601_tune.sh
 
 # Auto USB ADB + Root + Skip SetupWizard for seamless testing
 ADDITIONAL_DEFAULT_PROPERTIES += \
@@ -357,11 +358,16 @@ ADDITIONAL_DEFAULT_PROPERTIES += \
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.setupwizard.mode=DISABLED \
     persist.sys.usb.config=mtp,adb \
-    persist.sys.root_access=3
+    persist.sys.root_access=3 \
+    ro.rom.build_id=NJH47F.P601XXUFZL1 \
+    ro.rom.source_url=https://github.com/qsardor/sm-p601-lt033g \
+    ro.rom.issues_url=https://github.com/qsardor/sm-p601-lt033g/issues \
+    ro.rom.docs_url=https://github.com/qsardor/sm-p601-lt033g/tree/main/docs
 
-# TouchWiz 5.1.1 Mod: Open-source S-Pen Air Command + Authentic Audio & Bootanimation
+# TouchWiz 5.1.1 Mod: Open-source S-Pen Air Command + Built-in System Updater + Authentic Audio & Bootanimation
 PRODUCT_PACKAGES += \
-    AirCommandOpen
+    AirCommandOpen \
+    P601Updater
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/touchwiz511/audio/ringtones/Over_the_horizon.ogg:system/media/audio/ringtones/Over_the_horizon.ogg \

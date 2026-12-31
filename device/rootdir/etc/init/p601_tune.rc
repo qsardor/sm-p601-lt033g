@@ -1,0 +1,10 @@
+service p601_tune /system/bin/sh /system/bin/p601_tune.sh
+    class late_start
+    user root
+    group root
+    seclabel u:r:sudaemon:s0
+    oneshot
+    disabled
+
+on property:sys.boot_completed=1
+    start p601_tune

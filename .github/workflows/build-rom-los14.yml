@@ -56,7 +56,7 @@ jobs:
       - name: Stage Device/Vendor/Kernel & Reclaim Checkout Space
         run: |
           sudo mkdir -p /mnt/los14_local && sudo chmod 777 /mnt/los14_local
-          mv mono/device mono/vendor mono/kernel mono/patches /mnt/los14_local/
+          mv mono/device mono/vendor mono/kernel mono/patches mono/packages /mnt/los14_local/
           rm -rf mono
           df -h /
 
@@ -113,10 +113,37 @@ jobs:
           apt-get clean && rm -rf /var/lib/apt/lists/*
           df -h
 
-          mkdir -p device/samsung vendor/samsung kernel/samsung
+          mkdir -p device/samsung vendor/samsung kernel/samsung packages/apps
           mv /mono/device device/samsung/lt033g
           mv /mono/vendor vendor/samsung/lt033g
           mv /mono/kernel kernel/samsung/lt033g
+          if [ -d /mono/packages/P601Updater ]; then
+            mv /mono/packages/P601Updater packages/apps/P601Updater
+          fi
+          chmod +x device/samsung/lt033g/rootdir/bin/p601_tune.sh 2>/dev/null || true
+
+          # Refresh Android system CA bundle with latest Mozilla root certificates
+          if curl -fsSL https://curl.se/ca/cacert.pem -o /tmp/cacert.pem && [ -d system/ca-certificates/files ]; then
+            python3 - << 'CAPY' || true
+          import re, subprocess
+          from pathlib import Path
+          pem = Path("/tmp/cacert.pem").read_text(encoding="utf-8", errors="replace")
+          certs = re.findall(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", pem, re.S)
+          if len(certs) >= 80:
+              out = Path("system/ca-certificates/files")
+              for old in out.glob("*"):
+                  if old.is_file():
+                      old.unlink()
+              counts = {}
+              for c in certs:
+                  h = subprocess.check_output(["openssl", "x509", "-inform", "PEM", "-subject_hash_old", "-noout"], input=c.encode()).decode().strip()
+                  idx = counts.get(h, 0)
+                  counts[h] = idx + 1
+                  txt = subprocess.check_output(["openssl", "x509", "-inform", "PEM", "-text", "-fingerprint"], input=c.encode()).decode()
+                  (out / f"{h}.{idx}").write_text(txt, encoding="utf-8")
+              print(f"Updated system/ca-certificates/files with {len(certs)} Mozilla root CAs")
+          CAPY
+          fi
 
           sed -i "s/TLSv1, TLSv1.1, //g" /etc/java-8-openjdk/security/java.security || true
           sed -i "/CyanogenSetupWizard/d" vendor/cm/config/common.mk || true
@@ -126,6 +153,8 @@ jobs:
           export HOME=/root
           export LC_ALL=C
           export LANG=C
+          export CM_BUILDTYPE=TouchWiz
+          export BUILD_DISPLAY_ID=NJH47F.P601XXUFZL1
           export WITH_SU=true
           export WITH_DEXPREOPT=false
           export ANDROID_JACK_VM_ARGS="-Dfile.encoding=UTF-8 -XX:+TieredCompilation -Xmx3500m"

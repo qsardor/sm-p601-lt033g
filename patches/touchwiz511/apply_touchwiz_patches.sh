@@ -83,6 +83,27 @@ if "applyTouchWizCircle" not in qs:
     print("Patched QSTileBaseView.java cleanly (TouchWiz 5.1.1 Circular Emerald/Teal QS Toggles)")
 PY
 
+# 3. Fix Quick Settings tablet tile height so labels never clip below circular TouchWiz icons
+SYSUI_DIMENS="$TOP/frameworks/base/packages/SystemUI/res/values/dimens.xml"
+if [ -f "$SYSUI_DIMENS" ]; then
+  python3 - "$SYSUI_DIMENS" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p, "r", encoding="utf-8").read()
+updates = {
+    "qs_tile_height": "118dp",
+    "qs_tile_text_size": "12.5sp",
+    "qs_tile_padding_top": "8dp",
+    "qs_tile_padding_below_icon": "6dp",
+    "qs_tile_padding_bottom": "8dp",
+}
+for k, v in updates.items():
+    s = re.sub(rf'(<dimen name="{k}">)[^<]+(</dimen>)', rf'\g<1>{v}\g<2>', s)
+open(p, "w", encoding="utf-8").write(s)
+print("Patched SystemUI dimens.xml (qs_tile_height=118dp, zero label clipping)")
+PY
+fi
+
 echo "=== [TouchWiz 5.1.1 Mod] Injecting Authentic P601XXUDQA1 Fonts, Audio & 24fps Bootanimation ==="
 TW_DIR="$TOP/device/samsung/lt033g/touchwiz511"
 if [ -d "$TW_DIR" ]; then
