@@ -64,6 +64,7 @@ jobs:
       - name: Stage Device/Vendor/Kernel & Reclaim Checkout Space
         run: |
           sudo mkdir -p /mnt/los14_local /mnt/los14_ccache && sudo chmod 777 /mnt/los14_local /mnt/los14_ccache
+          sudo chown -R runner:runner /mnt/los14_ccache || true
           mv mono/device mono/vendor mono/kernel mono/patches mono/packages mono/tools /mnt/los14_local/
           rm -rf mono
           df -h /
@@ -200,6 +201,7 @@ jobs:
           sed -i 's/^          //' /mnt/los14/run_build.sh
           chmod +x /mnt/los14/run_build.sh
           docker run --rm --memory=6400m --memory-swap=-1 --oom-score-adj=500 -v "/mnt/los14_local:/mono" -v "/mnt/los14:/build" -v "/mnt/los14_ccache:/ccache" ubuntu:18.04 /build/run_build.sh
+          sudo chown -R runner:runner /mnt/los14_ccache || true
 
       - name: Upload LineageOS 14.1 ROM Artifact
         uses: actions/upload-artifact@v7
