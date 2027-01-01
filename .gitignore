@@ -3,5 +3,7 @@ out/
 toolchain/
 *.img
 *.zip
+!device/touchwiz511/prebuilt/bootanimation.zip
 *.tar
 *.log
+__pycache__/

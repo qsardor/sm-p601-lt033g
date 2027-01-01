@@ -13,6 +13,7 @@ Usage:
 """
 import hashlib
 import os
+import subprocess
 import sys
 
 # Exact verified Stock TouchWiz 5.1.1 (P601XXUDQA1 / live-hardware-verified) prebuilt artifacts.
@@ -175,15 +176,36 @@ def verify_pre_build(repo_root):
             errors.append("device/lineage.mk missing BUILD_DISPLAY_ID=NJH47F.P601XXUFZL1")
 
     # 6. Verify required repo tooling & packages
-    for rel in (
+    required_repo_files = [
         "packages/P601Updater/Android.mk",
         "device/rootdir/bin/p601_tune.sh",
         "device/rootdir/etc/init/p601_tune.rc",
         "tools/update_cacerts.py",
         "tools/fetch_and_stage_apps.py",
-    ):
+    ]
+    for rel in required_repo_files:
         if not os.path.isfile(os.path.join(repo_root, rel)):
             errors.append("Missing required repo file: {}".format(rel))
+
+    # 7. If running inside a git checkout, ensure every required prebuilt/icon/tool is actually git-tracked
+    #    (catches .gitignore traps like *.zip silently hiding bootanimation.zip!)
+    if os.path.isdir(os.path.join(repo_root, ".git")):
+        tracked_must_exist = (
+            ["device/touchwiz511/prebuilt/{}".format(n) for n in EXPECTED_PREBUILTS]
+            + ["device/touchwiz511/icons/{}".format(i) for i in REQUIRED_ICONS]
+            + required_repo_files
+        )
+        try:
+            out = subprocess.check_output(
+                ["git", "-C", repo_root, "ls-files"] + tracked_must_exist,
+                stderr=subprocess.STDOUT,
+            ).decode("utf-8", errors="ignore")
+            tracked_set = set(line.strip().replace("\\", "/") for line in out.splitlines() if line.strip())
+            for rel in tracked_must_exist:
+                if rel not in tracked_set:
+                    errors.append("File exists locally but is NOT tracked by git (check .gitignore!): {}".format(rel))
+        except Exception as e:
+            errors.append("Could not verify git tracking via git ls-files: {}".format(e))
 
     if errors:
         fail(errors)
