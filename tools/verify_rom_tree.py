@@ -94,6 +94,7 @@ FORBIDDEN_LEGACY_APPS = [
     "CMFileManager",
     "Snap",
     "Camera2",
+    "AirCommandOpen",
 ]
 
 FORBIDDEN_REPO_FILENAMES = [
@@ -143,6 +144,27 @@ def verify_pre_build(repo_root):
             txt = f.read()
         if "TouchWizRippleView" in txt:
             errors.append("patches/touchwiz511/apply_touchwiz_patches.sh still references TouchWizRippleView")
+
+    # 2b. Ensure old vibe-coded AirCommandOpen is completely gone
+    if os.path.isdir(os.path.join(repo_root, "device", "aircommand")):
+        errors.append("Forbidden directory still exists: device/aircommand")
+    device_mk = os.path.join(repo_root, "device", "device.mk")
+    if os.path.isfile(device_mk):
+        with open(device_mk, "r", encoding="utf-8", errors="ignore") as f:
+            if "AirCommandOpen" in f.read():
+                errors.append("device/device.mk still references AirCommandOpen")
+
+    # 2c. Ensure p601_tune.sh does not write deadlocking UV_mV_table and does not exit before first-boot init
+    tune_sh = os.path.join(repo_root, "device", "rootdir", "bin", "p601_tune.sh")
+    if os.path.isfile(tune_sh):
+        with open(tune_sh, "r", encoding="utf-8", errors="ignore") as f:
+            tune_txt = f.read()
+        if "UV_mV_table" in tune_txt:
+            errors.append("device/rootdir/bin/p601_tune.sh still writes UV_mV_table (causes cpufreq deadlock on Settings)")
+        exit_idx = tune_txt.find("\nexit 0")
+        init_idx = tune_txt.find(".p601_apps_init_v1")
+        if exit_idx != -1 and init_idx != -1 and exit_idx < init_idx:
+            errors.append("device/rootdir/bin/p601_tune.sh has 'exit 0' before first-boot init block")
 
     # 3. Verify all 12 real Stock TouchWiz prebuilt files exist with verified SHA-256 and size
     prebuilt_dir = os.path.join(repo_root, "device", "touchwiz511", "prebuilt")

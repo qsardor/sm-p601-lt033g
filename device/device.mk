@@ -364,9 +364,8 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.rom.issues_url=https://github.com/qsardor/sm-p601-lt033g/issues \
     ro.rom.docs_url=https://github.com/qsardor/sm-p601-lt033g/tree/main/docs
 
-# TouchWiz 5.1.1 Mod: Open-source S-Pen Air Command + Built-in System Updater + Authentic Audio, Launcher, Calculator & Bootanimation
+# TouchWiz 5.1.1: Built-in System Updater + Authentic Audio, Launcher, Calculator & Bootanimation
 PRODUCT_PACKAGES += \
-    AirCommandOpen \
     P601Updater
 
 PRODUCT_COPY_FILES += \

@@ -1,14 +1,13 @@
 #!/system/bin/sh
 export PATH=/sbin:/system/sbin:/system/bin:/system/xbin
 
-# 0. Native /opt (Entware) & /bin symlinks (zero chroot, zero proot)
+# 0. Native /opt (Entware) & /bin symlinks (if /data/opt exists)
 if [ -d /data/opt ] && [ ! -e /opt ]; then
   mount -o remount,rw / 2>/dev/null
   ln -sfn /data/opt /opt 2>/dev/null
   ln -sfn /system/bin /bin 2>/dev/null
   mount -o remount,ro / 2>/dev/null
 fi
-# Persistent kernel, ZRAM, eMMC & Exynos 5420 hardware tuning for SM-P601 (3.4.113-ShEV-Modern)
 
 # 1. Delayed hardware & ZRAM bringup (runs after boot_completed & DisplayManager settle)
 (
@@ -26,11 +25,6 @@ fi
   [ -w /sys/block/mmcblk0/queue/read_ahead_kb ] && echo 512 > /sys/block/mmcblk0/queue/read_ahead_kb
   [ -w /sys/block/mmcblk0/queue/iostats ] && echo 0 > /sys/block/mmcblk0/queue/iostats
   [ -w /sys/block/mmcblk0/queue/add_random ] && echo 0 > /sys/block/mmcblk0/queue/add_random
-
-  # CPU: unlock 2.0 GHz + safe undervolt (-50mV @ 2.0GHz, -25mV lower) + A15 UI touch boost
-  [ -w /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq ] && echo 2000000 > /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq
-  [ -w /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq ] && echo 1200000 > /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq
-  [ -w /sys/devices/system/cpu/cpu0/cpufreq/UV_mV_table ] && echo "1337 1312 1212 1162 1125 1087 1050 1025 1000 975 950 925 900 875 1187 1125 1075 1025 987 950 912 875 875 875 875 875" > /sys/devices/system/cpu/cpu0/cpufreq/UV_mV_table
 
   # GPU Mali-T628 MP6: unlock 533 MHz highspeed @ 80% load
   [ -w /sys/devices/platform/mali.0/highspeed_clock ] && echo 533 > /sys/devices/platform/mali.0/highspeed_clock
@@ -60,9 +54,7 @@ fi
 # 3. Network TCP CC
 [ -w /proc/sys/net/ipv4/tcp_congestion_control ] && echo westwood > /proc/sys/net/ipv4/tcp_congestion_control
 
-exit 0
-
-# First-boot defaults: HeliBoard keyboard, Fossify Messages SMS, and runtime permissions for preinstalled FOSS apps
+# 4. First-boot defaults: HeliBoard keyboard, Fossify Messages SMS, and runtime permissions for preinstalled FOSS apps
 if [ ! -f /data/local/.p601_apps_init_v1 ]; then
   (
     sleep 25
@@ -83,3 +75,5 @@ if [ ! -f /data/local/.p601_apps_init_v1 ]; then
     touch /data/local/.p601_apps_init_v1
   ) &
 fi
+
+exit 0
