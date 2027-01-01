@@ -374,6 +374,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/touchwiz511/prebuilt/SecCalculator2_L.apk:system/priv-app/SecCalculator2_L/SecCalculator2_L.apk \
     $(LOCAL_PATH)/touchwiz511/prebuilt/libdrawglfunction.so:system/lib/libdrawglfunction.so \
     $(LOCAL_PATH)/touchwiz511/prebuilt/libsecveRippleInk.so:system/lib/libsecveRippleInk.so \
+    $(LOCAL_PATH)/touchwiz511/prebuilt/libsecveSrkCommon.so:system/lib/libsecveSrkCommon.so \
     $(LOCAL_PATH)/touchwiz511/prebuilt/PowerOn.wav:system/media/audio/ui/PowerOn.wav \
     $(LOCAL_PATH)/touchwiz511/prebuilt/PowerOn.ogg:system/media/audio/ui/PowerOn.ogg \
     $(LOCAL_PATH)/touchwiz511/prebuilt/resolv.conf:system/etc/resolv.conf \
