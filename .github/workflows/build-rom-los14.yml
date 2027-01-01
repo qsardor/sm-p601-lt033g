@@ -148,8 +148,8 @@ jobs:
           # Fetch verified API<=25 ARMv7 FOSS & TouchWiz-icon Fossify apps into device/samsung/lt033g/p601_apps.mk
           python3 /mono/tools/fetch_and_stage_apps.py device/samsung/lt033g
 
-          # Remove replaced 2016 AOSP apps from product makefiles safely (preserve trailing '\' continuations; keep Trebuchet)
-          for app in LatinIME Gallery2 DeskClock Calendar Contacts messaging Recorder Development LiveWallpapersPicker PicoTts HTMLViewer ExactCalculator Jelly Browser Eleven CMFileManager Snap Camera2; do
+          # Remove replaced/unwanted 2016 AOSP apps from product makefiles safely (preserve trailing '\' continuations; keep Trebuchet)
+          for app in LatinIME Gallery2 DeskClock Calendar Contacts messaging Recorder Development LiveWallpapersPicker PicoTts HTMLViewer ExactCalculator Jelly Browser Eleven CMFileManager Snap Camera2 Email Exchange2; do
             sed -i "s/^[[:space:]]*${app}\([[:space:]]*\\\\\?\)$/\1/" build/target/product/*.mk vendor/cm/config/*.mk 2>/dev/null || true
           done
 
@@ -193,12 +193,12 @@ jobs:
           fi
           source build/envsetup.sh
           lunch lineage_lt033g-userdebug
-          mka sepolicy -j2
-          mka bootimage -j2
-          mka org.cyanogenmod.platform-res -j2
-          mka SamsungDoze -j2
-          mka libstlport camera.universal5420 -j2
-          mka systemimage -j2
+          mka sepolicy -j4
+          mka bootimage -j4
+          mka org.cyanogenmod.platform-res -j4
+          mka SamsungDoze -j4
+          mka libstlport camera.universal5420 -j4
+          mka systemimage -j4
 
           # Overlay real hardware-verified Stock TouchWiz 5.1.1 SystemUI (RippleInk OpenGL + 118dp QS),
           # framework-res, WallpaperPicker, Samsung 24fps bootanimation.zip, and Entware-ready mkshrc
@@ -212,7 +212,7 @@ jobs:
           cp -f "$PRE/mkshrc" "$OUTSYS/etc/mkshrc"
           python3 /mono/tools/verify_rom_tree.py post-build "$OUTSYS" "$PRE"
           rm -rf out/target/product/lt033g/system.img out/target/product/lt033g/obj/PACKAGING/target_files_intermediates
-          mka bacon -j2
+          mka bacon -j4
           set -u
 
           ccache -s || true
@@ -225,7 +225,7 @@ jobs:
           INNER
           sed -i 's/^          //' /mnt/los14/run_build.sh
           chmod +x /mnt/los14/run_build.sh
-          docker run --rm --memory=6400m --memory-swap=-1 --oom-score-adj=500 -v "/mnt/los14_local:/mono" -v "/mnt/los14:/build" -v "/mnt/los14_ccache:/ccache" ubuntu:18.04 /build/run_build.sh
+          docker run --rm --memory=12g --memory-swap=-1 --oom-score-adj=500 -v "/mnt/los14_local:/mono" -v "/mnt/los14:/build" -v "/mnt/los14_ccache:/ccache" ubuntu:18.04 /build/run_build.sh
           sudo chown -R runner:runner /mnt/los14_ccache || true
 
       - name: Upload LineageOS 14.1 ROM Artifact

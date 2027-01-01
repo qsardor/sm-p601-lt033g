@@ -58,6 +58,7 @@ REQUIRED_ICONS = [
     "contacts.png",
     "messages.png",
     "recorder.png",
+    "camera.png",
 ]
 
 REQUIRED_MODERN_APPS = [
@@ -94,6 +95,8 @@ FORBIDDEN_LEGACY_APPS = [
     "CMFileManager",
     "Snap",
     "Camera2",
+    "Email",
+    "Exchange2",
     "AirCommandOpen",
 ]
 
@@ -209,6 +212,8 @@ def verify_pre_build(repo_root):
     required_repo_files = [
         "packages/P601Updater/Android.mk",
         "packages/TouchWizAirCommand/Android.mk",
+        "packages/TouchWizAirCommand/spen_trigger/Android.mk",
+        "packages/TouchWizAirCommand/spen_trigger/spen_aircmd.c",
         "device/rootdir/bin/p601_tune.sh",
         "device/rootdir/etc/init/p601_tune.rc",
         "tools/update_cacerts.py",
@@ -289,7 +294,7 @@ def verify_post_build(out_system, prebuilt_dir, dist_dir=None):
     if not os.path.isfile(aircmd_apk):
         errors.append("Missing TouchWizAirCommand.apk in /system/priv-app/TouchWizAirCommand/")
 
-    for rel in ("etc/init/p601_tune.rc", "bin/p601_tune.sh"):
+    for rel in ("etc/init/p601_tune.rc", "bin/p601_tune.sh", "bin/spen_aircmd"):
         if not os.path.isfile(os.path.join(out_system, rel)):
             errors.append("Missing in built /system: {}".format(rel))
 

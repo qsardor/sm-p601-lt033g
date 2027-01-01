@@ -364,10 +364,11 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.rom.issues_url=https://github.com/qsardor/sm-p601-lt033g/issues \
     ro.rom.docs_url=https://github.com/qsardor/sm-p601-lt033g/tree/main/docs
 
-# TouchWiz 5.1.1: Built-in System Updater + Stock-Asset Air Command + Authentic Audio, Launcher, Calculator & Bootanimation
+# TouchWiz 5.1.1: Built-in System Updater + Stock-Asset Air Command + S-Pen Trigger + Authentic Audio, Launcher, Calculator & Bootanimation
 PRODUCT_PACKAGES += \
     P601Updater \
-    TouchWizAirCommand
+    TouchWizAirCommand \
+    spen_aircmd
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/touchwiz511/prebuilt/TouchWizHome_K.apk:system/priv-app/TouchWizHome_K/TouchWizHome_K.apk \

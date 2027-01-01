@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fetch verified Android 7.1 (API<=25, armeabi-v7a) FOSS & Fossify apps,
-apply Stock TouchWiz 5.1.1 icons to the 6 Fossify apps, extract ARMv7 .so libs,
-and generate device/samsung/lt033g/p601_apps.mk for AOSP PRODUCT_COPY_FILES.
+apply Stock TouchWiz 5.1.1 icons to the 6 Fossify apps + Open Camera (renamed to "Camera"),
+extract ARMv7 .so libs, and generate device/samsung/lt033g/p601_apps.mk for AOSP PRODUCT_COPY_FILES.
 Compatible with Python 3.6+ (Ubuntu 18.04 build container).
 """
 import os
@@ -19,9 +19,19 @@ FDROID_APPS = [
     ("Fennec",        "https://f-droid.org/repo/org.mozilla.fennec_fdroid_1430300.apk"),
     ("VLC",           "https://f-droid.org/repo/org.videolan.vlc_13070205.apk"),
     ("MaterialFiles", "https://f-droid.org/repo/me.zhanghai.android.files_40.apk"),
-    ("OpenCamera",    "https://f-droid.org/repo/net.sourceforge.opencamera_98.apk"),
     ("HeliBoard",     "https://f-droid.org/repo/helium314.keyboard_4201.apk"),
 ]
+
+OPENCAMERA_URL = "https://f-droid.org/repo/net.sourceforge.opencamera_98.apk"
+
+# Exact verified R8 mipmap/ic_launcher (0x7f0e0000) PNG slots in net.sourceforge.opencamera_98.apk
+OPENCAMERA_ICON_SLOTS = {
+    "res/9w.png": 48,   # mdpi
+    "res/yn.png": 72,   # hdpi
+    "res/FS.png": 96,   # xhdpi
+    "res/RJ.png": 144,  # xxhdpi
+    "res/o-.png": 192,  # xxxhdpi
+}
 
 FOSSIFY_APPS = [
     ("FossifyGallery",  "https://github.com/FossifyOrg/Gallery/releases/download/1.2.1/gallery-9-foss-release.apk",            "gallery.png"),
@@ -47,7 +57,7 @@ def download(url: str, dst: Path) -> None:
     subprocess.check_call(["curl", "-fsSL", "--retry", "3", "-o", str(dst), url])
 
 
-def prepare_icon(icon_path: Path, size: int) -> bytes:
+def prepare_icon(icon_path: Path, size: int, fmt: str = "WEBP") -> bytes:
     im = Image.open(str(icon_path)).convert("RGBA")
     alpha = im.split()[3]
     mask = alpha.point(lambda a: 255 if a >= 50 else 0)
@@ -62,7 +72,10 @@ def prepare_icon(icon_path: Path, size: int) -> bytes:
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     canvas.paste(im, ((size - nw) // 2, (size - nh) // 2), im)
     buf = BytesIO()
-    canvas.save(buf, format="WEBP", lossless=True)
+    if fmt.upper() == "PNG":
+        canvas.save(buf, format="PNG")
+    else:
+        canvas.save(buf, format="WEBP", lossless=True)
     return buf.getvalue()
 
 
@@ -79,10 +92,22 @@ def ensure_keystore(ks_path: Path) -> None:
     ])
 
 
-def patch_fossify_apk(src_apk: Path, icon_path: Path, dst_apk: Path, ks_path: Path) -> None:
-    replacements = {path: prepare_icon(icon_path, sz) for path, sz in FOSSIFY_ICON_SLOTS.items()}
-    tmp_unsigned = dst_apk.with_suffix(".unsigned.apk")
+def sign_and_align(tmp_unsigned: Path, dst_apk: Path, ks_path: Path) -> None:
     tmp_signed = dst_apk.with_suffix(".signed.apk")
+    shutil.copy2(str(tmp_unsigned), str(tmp_signed))
+    subprocess.check_call([
+        "jarsigner", "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256",
+        "-keystore", str(ks_path), "-storepass", "p601apps", "-keypass", "p601apps",
+        str(tmp_signed), "p601apps",
+    ])
+    subprocess.check_call(["zipalign", "-f", "-p", "4", str(tmp_signed), str(dst_apk)])
+    tmp_unsigned.unlink()
+    tmp_signed.unlink()
+
+
+def patch_fossify_apk(src_apk: Path, icon_path: Path, dst_apk: Path, ks_path: Path) -> None:
+    replacements = {path: prepare_icon(icon_path, sz, fmt="WEBP") for path, sz in FOSSIFY_ICON_SLOTS.items()}
+    tmp_unsigned = dst_apk.with_suffix(".unsigned.apk")
     replaced = 0
     with zipfile.ZipFile(str(src_apk), "r") as zin, zipfile.ZipFile(str(tmp_unsigned), "w") as zout:
         for item in zin.infolist():
@@ -96,17 +121,45 @@ def patch_fossify_apk(src_apk: Path, icon_path: Path, dst_apk: Path, ks_path: Pa
             else:
                 zout.writestr(item, zin.read(item.filename))
     assert replaced >= 4, "Expected >=4 icon slots replaced in {}, got {}".format(src_apk.name, replaced)
+    sign_and_align(tmp_unsigned, dst_apk, ks_path)
 
-    # v1 JAR sign with jarsigner (works cleanly on Android 7.1 API 25) + zipalign
-    shutil.copy2(str(tmp_unsigned), str(tmp_signed))
-    subprocess.check_call([
-        "jarsigner", "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256",
-        "-keystore", str(ks_path), "-storepass", "p601apps", "-keypass", "p601apps",
-        str(tmp_signed), "p601apps",
-    ])
-    subprocess.check_call(["zipalign", "-f", "-p", "4", str(tmp_signed), str(dst_apk)])
-    tmp_unsigned.unlink()
-    tmp_signed.unlink()
+
+def patch_opencamera_apk(src_apk: Path, icon_path: Path, dst_apk: Path, ks_path: Path) -> None:
+    """Rename Open Camera -> 'Camera' in resources.arsc and apply Stock TouchWiz 5.1.1 Camera icon."""
+    replacements = {path: prepare_icon(icon_path, sz, fmt="PNG") for path, sz in OPENCAMERA_ICON_SLOTS.items()}
+    tmp_unsigned = dst_apk.with_suffix(".unsigned.apk")
+    replaced_icons = 0
+    renamed = False
+    old_label = b"\x0b\x0bOpen Camera\x00"
+    new_label = b"\x06\x06Camera\x00\x00\x00\x00\x00\x00"
+    assert len(old_label) == len(new_label)
+
+    with zipfile.ZipFile(str(src_apk), "r") as zin, zipfile.ZipFile(str(tmp_unsigned), "w") as zout:
+        for item in zin.infolist():
+            if item.filename.startswith("META-INF/"):
+                continue
+            if item.filename == "resources.arsc":
+                data = zin.read(item.filename)
+                cnt = data.count(old_label)
+                assert cnt == 1, "Expected 1 'Open Camera' label in resources.arsc, found {}".format(cnt)
+                data = data.replace(old_label, new_label, 1)
+                zi = zipfile.ZipInfo(item.filename)
+                zi.compress_type = zipfile.ZIP_STORED
+                zout.writestr(zi, data)
+                renamed = True
+            elif item.filename in replacements:
+                zi = zipfile.ZipInfo(item.filename)
+                zi.compress_type = item.compress_type
+                zout.writestr(zi, replacements[item.filename])
+                replaced_icons += 1
+            else:
+                zout.writestr(item, zin.read(item.filename))
+
+    assert renamed, "Failed to rename Open Camera in resources.arsc"
+    assert replaced_icons == len(OPENCAMERA_ICON_SLOTS), "Expected {} camera icons replaced, got {}".format(
+        len(OPENCAMERA_ICON_SLOTS), replaced_icons
+    )
+    sign_and_align(tmp_unsigned, dst_apk, ks_path)
 
 
 def stage_apk_with_libs(app_name: str, apk_path: Path, stage_root: Path, copy_lines: list) -> None:
@@ -154,6 +207,13 @@ def main() -> int:
         apk = dl_dir / "{}.apk".format(app_name)
         download(url, apk)
         stage_apk_with_libs(app_name, apk, stage_root, copy_lines)
+
+    # OpenCamera -> renamed to "Camera" with Stock TouchWiz 5.1.1 Camera icon
+    raw_cam = dl_dir / "OpenCamera_raw.apk"
+    patched_cam = dl_dir / "OpenCamera.apk"
+    download(OPENCAMERA_URL, raw_cam)
+    patch_opencamera_apk(raw_cam, icons_dir / "camera.png", patched_cam, ks_path)
+    stage_apk_with_libs("OpenCamera", patched_cam, stage_root, copy_lines)
 
     for app_name, url, icon_file in FOSSIFY_APPS:
         raw_apk = dl_dir / "{}_raw.apk".format(app_name)

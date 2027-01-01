@@ -6,5 +6,13 @@ service p601_tune /system/bin/sh /system/bin/p601_tune.sh
     oneshot
     disabled
 
+service spen_aircmd /system/bin/spen_aircmd
+    class late_start
+    user root
+    group root input
+    seclabel u:r:sudaemon:s0
+    disabled
+
 on property:sys.boot_completed=1
     start p601_tune
+    start spen_aircmd
