@@ -202,6 +202,7 @@ def verify_pre_build(repo_root):
     # 6. Verify required repo tooling & packages
     required_repo_files = [
         "packages/P601Updater/Android.mk",
+        "packages/TouchWizAirCommand/Android.mk",
         "device/rootdir/bin/p601_tune.sh",
         "device/rootdir/etc/init/p601_tune.rc",
         "tools/update_cacerts.py",
@@ -277,6 +278,10 @@ def verify_post_build(out_system, prebuilt_dir, dist_dir=None):
     ]
     if not any(os.path.isfile(p) for p in updater_candidates):
         errors.append("Missing P601Updater.apk in /system/app or /system/priv-app")
+
+    aircmd_apk = os.path.join(out_system, "priv-app", "TouchWizAirCommand", "TouchWizAirCommand.apk")
+    if not os.path.isfile(aircmd_apk):
+        errors.append("Missing TouchWizAirCommand.apk in /system/priv-app/TouchWizAirCommand/")
 
     for rel in ("etc/init/p601_tune.rc", "bin/p601_tune.sh"):
         if not os.path.isfile(os.path.join(out_system, rel)):

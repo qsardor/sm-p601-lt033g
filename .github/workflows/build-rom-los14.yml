@@ -134,6 +134,9 @@ jobs:
           if [ -d /mono/packages/P601Updater ]; then
             mv /mono/packages/P601Updater packages/apps/P601Updater
           fi
+          if [ -d /mono/packages/TouchWizAirCommand ]; then
+            mv /mono/packages/TouchWizAirCommand packages/apps/TouchWizAirCommand
+          fi
           chmod +x device/samsung/lt033g/rootdir/bin/p601_tune.sh 2>/dev/null || true
 
           # Refresh Android system CA bundle safely via standalone script

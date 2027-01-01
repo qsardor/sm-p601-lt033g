@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Air Command</string>
+    <string name="action_memo">Action Memo</string>
+    <string name="smart_select">Smart Select</string>
+    <string name="screen_write">Screen Write</string>
+    <string name="pen_window">Pen Window</string>
+</resources>

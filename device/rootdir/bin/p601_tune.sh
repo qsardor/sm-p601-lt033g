@@ -65,7 +65,7 @@ if [ ! -f /data/local/.p601_apps_init_v1 ]; then
     if pm path org.fossify.messages >/dev/null 2>&1; then
       settings put secure sms_default_application org.fossify.messages >/dev/null 2>&1
     fi
-    for pkg in org.fossify.gallery org.fossify.clock org.fossify.calendar org.fossify.contacts org.fossify.messages org.fossify.voicerecorder me.zhanghai.android.files net.sourceforge.opencamera org.videolan.vlc org.mozilla.fennec_fdroid helium314.keyboard com.qsardor.p601updater; do
+    for pkg in org.fossify.gallery org.fossify.clock org.fossify.calendar org.fossify.contacts org.fossify.messages org.fossify.voicerecorder me.zhanghai.android.files net.sourceforge.opencamera org.videolan.vlc org.mozilla.fennec_fdroid helium314.keyboard com.qsardor.p601updater com.qsardor.aircommand; do
       if pm path "$pkg" >/dev/null 2>&1; then
         for p in $(dumpsys package "$pkg" | sed -n '/requested permissions:/,/install permissions:/p' | grep 'android\.permission\.' | sed 's/:.*//; s/ //g' | sort -u); do
           pm grant "$pkg" "$p" >/dev/null 2>&1
