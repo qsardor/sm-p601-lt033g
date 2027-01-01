@@ -82,6 +82,9 @@ TARGET_BOOTLOADER_BOARD_NAME := universal5420
 # Releasetools
 TARGET_RELEASETOOLS_EXTENSIONS := device/samsung/lt033g/releasetools
 TARGET_BOARD_INFO_FILE ?= device/samsung/lt033g/board-info.txt
+# Use file-based OTA so TWRP cleanly formats /system with a Linux-3.4-compatible ext4 journal
+# (avoids make_ext4fs -J / block_image_update deleted-inode errors on Exynos 5420 eMMC)
+BLOCK_BASED_OTA := false
 
 # FIMG2D
 BOARD_USES_SKIA_FIMGAPI := true

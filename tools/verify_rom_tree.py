@@ -189,7 +189,7 @@ def verify_pre_build(repo_root):
         if not os.path.isfile(p) or os.path.getsize(p) < 500:
             errors.append("Missing or corrupt Stock TouchWiz icon: device/touchwiz511/icons/{}".format(icon))
 
-    # 5. Verify lineage.mk has expected BUILD_DISPLAY_ID
+    # 5. Verify lineage.mk has expected BUILD_DISPLAY_ID and BoardConfig.mk uses file-based OTA
     lineage_mk = os.path.join(repo_root, "device", "lineage.mk")
     if not os.path.isfile(lineage_mk):
         errors.append("Missing device/lineage.mk")
@@ -198,6 +198,12 @@ def verify_pre_build(repo_root):
             mk_txt = f.read()
         if "BUILD_DISPLAY_ID=NJH47F.P601XXUFZL1" not in mk_txt:
             errors.append("device/lineage.mk missing BUILD_DISPLAY_ID=NJH47F.P601XXUFZL1")
+
+    board_mk = os.path.join(repo_root, "device", "BoardConfig.mk")
+    if os.path.isfile(board_mk):
+        with open(board_mk, "r", encoding="utf-8", errors="ignore") as f:
+            if "BLOCK_BASED_OTA := false" not in f.read():
+                errors.append("device/BoardConfig.mk missing BLOCK_BASED_OTA := false (prevents ext4 deleted-inode errors)")
 
     # 6. Verify required repo tooling & packages
     required_repo_files = [
