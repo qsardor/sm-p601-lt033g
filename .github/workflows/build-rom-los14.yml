@@ -42,7 +42,9 @@ jobs:
           fi
           sudo rm -rf /usr/lib/jvm /usr/share/miniconda /usr/share/swift /usr/local/share/boost             /usr/local/share/vcpkg /usr/local/julia* /usr/local/aws* /usr/share/rust             /usr/local/graalvm* /usr/share/gradle* /usr/share/maven* /usr/local/lib/node_modules             /usr/local/share/chromium /usr/local/share/powershell /opt/pipx /opt/az             /usr/share/az_* /usr/share/dotnet /var/cache/apt/archives/* || true
           sudo sysctl -w vm.swappiness=60 || true
-          sudo mkdir -p /mnt/los14 && sudo chmod 777 /mnt/los14
+          sudo mkdir -p /mnt/los14 /mnt/los14_ccache
+          sudo chown -R runner:runner /mnt/los14_ccache
+          sudo chmod 777 /mnt/los14 /mnt/los14_ccache
           free -h
           swapon --show
           nproc
