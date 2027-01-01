@@ -53,6 +53,9 @@ jobs:
         with:
           path: mono
 
+      - name: Pre-Build Verification Gate (Fail-Fast)
+        run: python3 mono/tools/verify_rom_tree.py pre-build mono
+
       - name: Restore ccache for Faster Incremental Builds
         uses: actions/cache@v5
         with:
@@ -200,6 +203,7 @@ jobs:
           cp -f "$PRE/WallpaperPicker.apk" "$OUTSYS/app/WallpaperPicker/WallpaperPicker.apk"
           cp -f "$PRE/bootanimation.zip" "$OUTSYS/media/bootanimation.zip"
           cp -f "$PRE/mkshrc" "$OUTSYS/etc/mkshrc"
+          python3 /mono/tools/verify_rom_tree.py post-build "$OUTSYS" "$PRE"
           rm -rf out/target/product/lt033g/system.img out/target/product/lt033g/obj/PACKAGING/target_files_intermediates
           mka bacon -j2
           set -u
@@ -208,6 +212,7 @@ jobs:
           mkdir -p /build/dist
           cp out/target/product/lt033g/lineage-14.1-*.zip /build/dist/
           cp out/target/product/lt033g/boot.img /build/dist/
+          python3 /mono/tools/verify_rom_tree.py post-build "$OUTSYS" "$PRE" /build/dist
           (cd /build/dist && sha256sum * > SHA256SUMS.txt)
           ls -lh /build/dist/
           INNER
