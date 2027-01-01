@@ -213,8 +213,10 @@ def verify_pre_build(repo_root):
         fail(errors)
 
     print(
-        "[VERIFY PASS] Pre-build gate passed: 12/12 TouchWiz prebuilts verified, "
-        "6/6 icons present, 0 fake patches, NJH47F.P601XXUFZL1 confirmed.",
+        "[VERIFY PASS] Pre-build gate passed: {0}/{0} TouchWiz prebuilts verified, "
+        "{1}/{1} icons present, 0 fake patches, NJH47F.P601XXUFZL1 confirmed.".format(
+            len(EXPECTED_PREBUILTS), len(REQUIRED_ICONS)
+        ),
         flush=True,
     )
 
@@ -312,8 +314,10 @@ def verify_post_build(out_system, prebuilt_dir, dist_dir=None):
         fail(errors)
 
     print(
-        "[VERIFY PASS] Post-build gate passed: all 12 TouchWiz prebuilts intact, "
-        "12/12 modern FOSS/Fossify apps present, 0 legacy AOSP apps, TouchWiz build.prop verified.",
+        "[VERIFY PASS] Post-build gate passed: all {0}/{0} TouchWiz prebuilts intact, "
+        "{1}/{1} modern FOSS/Fossify apps present, 0 legacy AOSP apps, TouchWiz build.prop verified.".format(
+            len(EXPECTED_PREBUILTS), len(REQUIRED_MODERN_APPS)
+        ),
         flush=True,
     )
 
