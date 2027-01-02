@@ -38,11 +38,13 @@ def main() -> int:
         )
         idx = counts.get(h, 0)
         counts[h] = idx + 1
-        txt = subprocess.check_output(
-            ["openssl", "x509", "-inform", "PEM", "-text", "-fingerprint"],
+        meta = subprocess.check_output(
+            ["openssl", "x509", "-inform", "PEM", "-noout", "-text", "-fingerprint"],
             input=cert.encode(),
         ).decode()
-        (tmp_dir / f"{h}.{idx}").write_text(txt, encoding="utf-8")
+        # Android Conscrypt OpenSSLX509CertificateFactory requires PEM header on line 1
+        # (anything before -----BEGIN CERTIFICATE----- is misparsed as binary DER -> WRONG_TAG)
+        (tmp_dir / f"{h}.{idx}").write_text(cert.strip() + "\n" + meta, encoding="utf-8")
 
     generated = list(tmp_dir.glob("*"))
     print(f"Generated {len(generated)} Mozilla root CAs")

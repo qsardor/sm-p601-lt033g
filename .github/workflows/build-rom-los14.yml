@@ -149,7 +149,7 @@ jobs:
           python3 /mono/tools/fetch_and_stage_apps.py device/samsung/lt033g
 
           # Remove replaced/unwanted 2016 AOSP apps from product makefiles safely (preserve trailing '\' continuations; keep Trebuchet)
-          for app in LatinIME Gallery2 DeskClock Calendar Contacts messaging Recorder Development LiveWallpapersPicker PicoTts HTMLViewer ExactCalculator Jelly Browser Eleven CMFileManager Snap Camera2 Email Exchange2; do
+          for app in LatinIME Gallery2 DeskClock Calendar Contacts messaging Recorder Development LiveWallpapersPicker PicoTts HTMLViewer ExactCalculator Jelly Browser Eleven CMFileManager Snap Camera2 Email Exchange2 Updater CMUpdater LockClock PhotoTable BasicDreams AudioFX; do
             sed -i "s/^[[:space:]]*${app}\([[:space:]]*\\\\\?\)$/\1/" build/target/product/*.mk vendor/cm/config/*.mk 2>/dev/null || true
           done
 

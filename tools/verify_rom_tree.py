@@ -27,7 +27,6 @@ EXPECTED_PREBUILTS = {
     "libsecveSrkCommon.so": ("4d7e102a6e2a4f7d",   300000),
     "libdrawglfunction.so": ("40c4e0dd0fd871af",    15000),
     "TouchWizHome_K.apk":   ("e5154956d0708845",  5000000),
-    "SecCalculator2_L.apk": ("b835f764833a7b71",   700000),
     "PowerOn.wav":          ("59b9309ccfaf5634",   900000),
     "PowerOn.ogg":          ("cbbb9eea88720eb8",    70000),
     "mkshrc":               ("11d28ae64e09892f",     1000),
@@ -44,7 +43,6 @@ SYSTEM_PREBUILT_MAP = {
     "libsecveSrkCommon.so": "lib/libsecveSrkCommon.so",
     "libdrawglfunction.so": "lib/libdrawglfunction.so",
     "TouchWizHome_K.apk":   "priv-app/TouchWizHome_K/TouchWizHome_K.apk",
-    "SecCalculator2_L.apk": "priv-app/SecCalculator2_L/SecCalculator2_L.apk",
     "PowerOn.wav":          "media/audio/ui/PowerOn.wav",
     "PowerOn.ogg":          "media/audio/ui/PowerOn.ogg",
     "mkshrc":               "etc/mkshrc",
@@ -59,6 +57,7 @@ REQUIRED_ICONS = [
     "messages.png",
     "recorder.png",
     "camera.png",
+    "calculator.png",
 ]
 
 REQUIRED_MODERN_APPS = [
@@ -74,6 +73,8 @@ REQUIRED_MODERN_APPS = [
     "FossifyContacts",
     "FossifyMessages",
     "FossifyRecorder",
+    "FossifyCalculator",
+    "JamesDSPManager",
 ]
 
 FORBIDDEN_LEGACY_APPS = [
@@ -97,6 +98,12 @@ FORBIDDEN_LEGACY_APPS = [
     "Camera2",
     "Email",
     "Exchange2",
+    "Updater",
+    "LockClock",
+    "PhotoTable",
+    "BasicDreams",
+    "SecCalculator2_L",
+    "AudioFX",
     "AirCommandOpen",
 ]
 
@@ -294,20 +301,34 @@ def verify_post_build(out_system, prebuilt_dir, dist_dir=None):
     if not os.path.isfile(aircmd_apk):
         errors.append("Missing TouchWizAirCommand.apk in /system/priv-app/TouchWizAirCommand/")
 
-    for rel in ("etc/init/p601_tune.rc", "bin/p601_tune.sh", "bin/spen_aircmd"):
+    for rel in ("etc/init/p601_tune.rc", "bin/p601_tune.sh", "bin/spen_aircmd", "lib/soundfx/libjamesdsp.so"):
         if not os.path.isfile(os.path.join(out_system, rel)):
             errors.append("Missing in built /system: {}".format(rel))
 
-    # 3. Verify 2026 Mozilla root CA bundle (>= 80 certs)
+    # 3. Verify 2026 Mozilla root CA bundle (>= 80 certs, every file starts with PEM header)
     cacerts_dir = os.path.join(out_system, "etc", "security", "cacerts")
     if not os.path.isdir(cacerts_dir):
         errors.append("Missing /system/etc/security/cacerts directory")
     else:
-        cert_count = len([f for f in os.listdir(cacerts_dir) if os.path.isfile(os.path.join(cacerts_dir, f))])
+        cert_files = [f for f in os.listdir(cacerts_dir) if os.path.isfile(os.path.join(cacerts_dir, f))]
+        cert_count = len(cert_files)
         if cert_count < 80:
             errors.append("Root CA bundle too small: {} certs (< 80)".format(cert_count))
         else:
-            print("  [OK] Root CA certs: {}".format(cert_count), flush=True)
+            bad_certs = []
+            for cf in cert_files:
+                with open(os.path.join(cacerts_dir, cf), "rb") as fp:
+                    head = fp.read(27)
+                if head != b"-----BEGIN CERTIFICATE-----":
+                    bad_certs.append(cf)
+            if bad_certs:
+                errors.append(
+                    "{} root CA file(s) do not start with -----BEGIN CERTIFICATE----- (Conscrypt WRONG_TAG bug): {}".format(
+                        len(bad_certs), ", ".join(bad_certs[:5])
+                    )
+                )
+            else:
+                print("  [OK] Root CA certs: {} (all valid PEM-first)".format(cert_count), flush=True)
 
     # 4. Verify build.prop OS name & Display ID
     build_prop = os.path.join(out_system, "build.prop")

@@ -119,6 +119,13 @@ jobs:
               "$OUT/recovery/root/sbin/fsck.f2fs" \
               "$OUT/recovery/root/system/bin/sload_f2fs" \
               "$OUT/recovery/root/system/bin/mkfs.f2fs"
+            # Apply SM-P601 (lt033g) device props, Samsung 04e8:6860 USB/MTP init, and Linux-3.4-safe root adbd
+            sed -i 's/n1axx/lt033g/g' "$OUT/recovery/root/prop.default"
+            cp -f /mnt/twrp_local/twrp/init.recovery.usb.rc "$OUT/recovery/root/init.recovery.usb.rc"
+            chmod 750 "$OUT/recovery/root/init.recovery.usb.rc"
+            cp -f /mnt/twrp_local/twrp/prebuilt/adbd "$OUT/recovery/root/sbin/adbd"
+            chmod 755 "$OUT/recovery/root/sbin/adbd"
+
             out/host/linux-x86/bin/mkbootfs -d "$OUT/system" "$OUT/recovery/root" > "$OUT/ramdisk-recovery.cpio"
             lzma -9 -f -k "$OUT/ramdisk-recovery.cpio"
             out/host/linux-x86/bin/mkbootimg \

@@ -11,22 +11,25 @@ Old tablets feel weirdly empty on bare AOSP — you lose all the charm that made
 - **Water-Ripple Lockscreen (`RippleInk` OpenGL):** The real Stock `libsecveRippleInk.so` running at `48+ FPS` inside `SystemUI`. Also turned off double-tap-to-sleep so you can actually play with the ripples without locking the screen by accident.
 - **Quick Settings & SystemUI:** Classic `#00A2C7` Teal-Cyan TouchWiz look, with Quick Settings tile height expanded (`88dp → 118dp`) and tighter vertical padding so tablet tile labels never clip.
 - **TouchWiz Home (`TouchWizHome_K`) + Optional Trebuchet:** Unified TouchWiz-first ROM — `TouchWizHome_K` is the default launcher (deodexed against Stock `boot.oat`, with `234` `.qmg` → `.png` and `111` real `.9.png` nine-patches, and the bottom-left **My Files** folder button wired straight to **Material Files**). LineageOS's `Trebuchet` launcher is kept installed as an optional fallback if someone prefers it.
-- **TouchWiz Calculator (`SecCalculator2_L`):** Real Stock Lollipop tablet calculator, deodexed and working smoothly.
+- **TouchWiz Air Command (`TouchWizAirCommand`) + S-Pen Hardware Trigger (`spen_aircmd`):** Uses all 9 real Stock `P601XXUDQA1` `airbutton_global_*.png` fan-wheel assets and Stock `airbutton_open/close.ogg` sounds (Action Memo, Smart Select, Screen Write with `READ_FRAME_BUFFER`, Pen Window, and QS Tile). A lightweight zero-CPU native daemon (`/system/bin/spen_aircmd`) watches `sec_e-pen` (`/dev/input/event10`) and launches Air Command when you press the S-Pen side button while hovering or pull the S-Pen out of the slot.
 - **Wallpapers, Boot & Font:** Stock `WallpaperPicker` + `framework-res` wallpapers, 24 FPS `bootanimation.zip`, classic `PowerOn.wav`, and `SamsungSans`.
 
 ## Fresh `/system` Apps (Old 2016 AOSP Apps Replaced)
-Old 2016 AOSP system apps (`LatinIME`, `Gallery2`, `DeskClock`, `Calendar`, `Contacts`, `messaging`, `Recorder`) and unused clutter (`Development`, `LiveWallpapersPicker`, `PicoTts`, `HTMLViewer`) were replaced with modern open-source apps baked into `/system/app/` (with all runtime permissions granted):
-- **TouchWiz-Themed Fossify Suite (Android 7.1 final compatible builds, keeping real Stock TouchWiz 5.1.1 icons decoded from `.qmg`/`.astc` at standard `mdpi`–`xxxhdpi` densities):**
+Old 2016 AOSP / LineageOS system apps (`LatinIME`, `Gallery2`, `DeskClock`, `Calendar`, `Contacts`, `messaging`, `Recorder`, `Email`, `Exchange2`, `Updater`/`CMUpdater`, `LockClock`, `PhotoTable`, `BasicDreams`, `Development`, `LiveWallpapersPicker`, `PicoTts`, `HTMLViewer`, `ExactCalculator`, `Jelly`, `Browser`, `Eleven`, `CMFileManager`, `Snap`, `Camera2`, plus dead 2016 weather providers) were replaced with modern open-source apps baked into `/system/app/` (with all runtime permissions granted):
+- **TouchWiz-Themed Fossify & Camera Suite (Android 7.1 final compatible builds, wearing 8 real Stock TouchWiz 5.1.1 icons decoded from `.qmg`/`.astc` at standard `mdpi`–`xxxhdpi` densities):**
   - **Gallery:** `Fossify Gallery 1.2.1` (Stock `SecGallery2013` yellow flower icon)
   - **Clock:** `Fossify Clock 1.1.0` (Stock `SecTabletClockPackage` icon)
   - **Calendar:** `Fossify Calendar 1.0.3` (Stock `S Planner` `31` icon)
   - **Contacts:** `Fossify Contacts 1.0.1` (Stock `SecContacts` icon)
   - **Messages:** `Fossify Messages 1.0.1` (Stock `SecMms` icon, default SMS app)
   - **Voice Recorder:** `Fossify Voice Recorder 1.0.0` (Stock Samsung blue microphone icon)
+  - **Calculator:** `Fossify Calculator 1.0.1` (final Android 7.1-compatible release, Stock TouchWiz `SecCalculator2_L` icon)
+  - **Camera:** `Open Camera 1.57.1` (GPLv3, `resources.arsc` label patched to `"Camera"` + Stock `SamsungCamera2` icon — `Fossify Camera` requires Android 10+)
 - **Browser, Media & Tools (original signatures preserved for F-Droid updates):**
   - **Browser:** `Fennec 143.0.3` (GeckoView 143, `armeabi-v7a`)
   - **App Store:** Original `F-Droid 2.0.3`
-  - **Media & Files:** `VLC`, `Material Files`, `Open Camera`
+  - **Media & Files:** `VLC`, `Material Files`
+  - **Audio DSP:** `JamesDSP` (`v4.01` native `libjamesdsp.so` + `v9.5` UI, GPLv3 — replaces `AudioFX`, works on Speaker, Headset, and Bluetooth)
   - **Keyboard:** `HeliBoard` (enabled as default IME; old AOSP `LatinIME` removed)
 - **Terminal:** Original LineageOS `Terminal` paired with native Entware (`/opt`) — see [Extras & Terminal](EXTRAS_TERMINAL_AND_TOOLS.md)
 - **Built-in OTA Updates (`P601Updater`):** Lives in `/system/priv-app/P601Updater/` and stays hidden from the App Drawer — opens right from **Settings → About tablet → System Update**. Checks `ota/latest.json`, downloads updates straight from GitHub Releases, verifies SHA-256, hands off to TWRP via OpenRecoveryScript (`android.permission.RECOVERY`), and opens pre-filled GitHub Issues with device, kernel, and memory info.

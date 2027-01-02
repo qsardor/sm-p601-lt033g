@@ -31,7 +31,7 @@ jobs:
           ./tools/build_kernel.sh
           mkdir -p dist
           cp kernel/out/arch/arm/boot/zImage dist/zImage-lt033g-modern
-          cp tools/repack_boot.py tools/99p601_tune dist/
+          cp tools/repack_boot.py dist/
           (cd dist && sha256sum zImage-lt033g-modern > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
 

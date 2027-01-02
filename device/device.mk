@@ -92,12 +92,6 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     SamsungDoze
 
-# WeatherProviders
-PRODUCT_PACKAGES += \
-    OpenWeatherMapWeatherProvider \
-    YahooWeatherProvider \
-    WundergroundWeatherProvider
-
 # SHIM LIBS
 PRODUCT_PACKAGES += \
     libshim_gpsd
@@ -372,7 +366,6 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/touchwiz511/prebuilt/TouchWizHome_K.apk:system/priv-app/TouchWizHome_K/TouchWizHome_K.apk \
-    $(LOCAL_PATH)/touchwiz511/prebuilt/SecCalculator2_L.apk:system/priv-app/SecCalculator2_L/SecCalculator2_L.apk \
     $(LOCAL_PATH)/touchwiz511/prebuilt/libdrawglfunction.so:system/lib/libdrawglfunction.so \
     $(LOCAL_PATH)/touchwiz511/prebuilt/libsecveRippleInk.so:system/lib/libsecveRippleInk.so \
     $(LOCAL_PATH)/touchwiz511/prebuilt/libsecveSrkCommon.so:system/lib/libsecveSrkCommon.so \
